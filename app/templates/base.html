@@ -1,0 +1,1294 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}ODIS - IC Workbench{% endblock %}</title>
+    
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        'cisco-blue': '#049FD9',
+                        'cisco-dark': '#1E3A5F',
+                        'cisco-light': '#F7F7F7',
+                    }
+                }
+            }
+        }
+    </script>
+    
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    
+    <style>
+        body { font-family: 'Inter', sans-serif; }
+        .sidebar-link:hover { background-color: rgba(4, 159, 217, 0.1); }
+        .sidebar-link.active { background-color: rgba(4, 159, 217, 0.2); border-left: 3px solid #049FD9; }
+    </style>
+    
+    {% block head %}{% endblock %}
+</head>
+<body class="bg-gray-50 min-h-screen">
+    <!-- Header -->
+    <header class="bg-cisco-dark text-white shadow-lg fixed w-full z-50">
+        <div class="flex items-center justify-between px-6 py-3">
+            <div class="flex items-center space-x-4">
+                <div class="flex items-center space-x-2">
+                    <svg class="w-8 h-8 text-cisco-blue" fill="currentColor" viewBox="0 0 24 24">
+                        <path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"/>
+                    </svg>
+                    <span class="text-xl font-bold">ODIS</span>
+                </div>
+                <span class="text-gray-400">|</span>
+                <span class="text-sm text-gray-300">IC Workbench</span>
+            </div>
+            <div class="flex items-center space-x-4">
+                <span class="text-sm text-gray-300">v{{ version if version else '0.1.0' }}</span>
+                <div class="w-8 h-8 bg-cisco-blue rounded-full flex items-center justify-center">
+                    <span class="text-sm font-medium">CX</span>
+                </div>
+            </div>
+        </div>
+    </header>
+    
+    <div class="flex pt-14">
+        <!-- Sidebar -->
+        <aside class="w-64 bg-white shadow-md fixed top-14 bottom-0 overflow-y-auto">
+            <nav class="p-4 space-y-2 pb-8">
+                <a href="/" class="sidebar-link flex items-center space-x-3 px-4 py-3 rounded-lg text-gray-700 {% if request.url.path == '/' %}active{% endif %}">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"/>
+                    </svg>
+                    <span>Dashboard</span>
+                </a>
+                
+                <a href="/work-queue" class="sidebar-link flex items-center space-x-3 px-4 py-3 rounded-lg text-gray-700 {% if 'work-queue' in request.url.path %}active{% endif %}">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-3 7h3m-3 4h3m-6-4h.01M9 16h.01"/>
+                    </svg>
+                    <span>Work Queue</span>
+                </a>
+                
+                <div class="pt-4">
+                    <p class="px-4 text-xs font-semibold text-gray-400 uppercase tracking-wider">Fault Intelligence</p>
+                </div>
+                
+                <a href="/signatures" class="sidebar-link flex items-center space-x-3 px-4 py-3 rounded-lg text-gray-700 {% if 'signatures' in request.url.path %}active{% endif %}">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/>
+                    </svg>
+                    <span>Fault Signatures</span>
+                </a>
+                
+                <a href="/remediation" class="sidebar-link flex items-center space-x-3 px-4 py-3 rounded-lg text-gray-700 {% if 'remediation' in request.url.path %}active{% endif %}">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-3 7h3m-3 4h3m-6-4h.01M9 16h.01"/>
+                    </svg>
+                    <span>Remediation Guides</span>
+                </a>
+                
+                <a href="/workflows" class="sidebar-link flex items-center space-x-3 px-4 py-3 rounded-lg text-gray-700 {% if 'workflows' in request.url.path %}active{% endif %}">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/>
+                    </svg>
+                    <span>Repair Workflows</span>
+                </a>
+                
+                <div class="pt-4">
+                    <p class="px-4 text-xs font-semibold text-gray-400 uppercase tracking-wider">Health Intelligence</p>
+                </div>
+                
+                <a href="/diagnostic-collections" class="sidebar-link flex items-center space-x-3 px-4 py-3 rounded-lg text-gray-700 {% if 'diagnostic-collections' in request.url.path %}active{% endif %}">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10"/>
+                    </svg>
+                    <span>Diagnostic Collections</span>
+                </a>
+                
+                <a href="/diagnostic-parsers" class="sidebar-link flex items-center space-x-3 px-4 py-3 rounded-lg text-gray-700 {% if 'diagnostic-parsers' in request.url.path %}active{% endif %}">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 20l4-16m4 4l4 4-4 4M6 16l-4-4 4-4"/>
+                    </svg>
+                    <span>Data Parsers</span>
+                </a>
+                
+                <a href="/health-check-rules" class="sidebar-link flex items-center space-x-3 px-4 py-3 rounded-lg text-gray-700 {% if 'health-check-rules' in request.url.path %}active{% endif %}">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"/>
+                    </svg>
+                    <span>Health Check Rules</span>
+                </a>
+                
+                <a href="/health-playbooks" class="sidebar-link flex items-center space-x-3 px-4 py-3 rounded-lg text-gray-700 {% if 'health-playbooks' in request.url.path %}active{% endif %}">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"/>
+                    </svg>
+                    <span>Health Playbooks</span>
+                </a>
+                
+                <a href="/health-analysis" class="sidebar-link flex items-center space-x-3 px-4 py-3 rounded-lg text-gray-700 {% if 'health-analysis' in request.url.path %}active{% endif %}">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>
+                    </svg>
+                    <span>Health Analysis</span>
+                </a>
+                
+                <div class="pt-4">
+                    <p class="px-4 text-xs font-semibold text-gray-400 uppercase tracking-wider">Support & Analytics</p>
+                </div>
+                
+                <a href="/support-case-analysis" class="sidebar-link flex items-center space-x-3 px-4 py-3 rounded-lg text-gray-700 {% if 'support-case-analysis' in request.url.path %}active{% endif %}">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4"/>
+                    </svg>
+                    <span>Case Health Assessment</span>
+                </a>
+                
+                <a href="/health-analytics" class="sidebar-link flex items-center space-x-3 px-4 py-3 rounded-lg text-gray-700 {% if 'health-analytics' in request.url.path %}active{% endif %}">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 12l3-3 3 3 4-4M8 21l4-4 4 4M3 4h18M4 4h16v12a1 1 0 01-1 1H5a1 1 0 01-1-1V4z"/>
+                    </svg>
+                    <span>Health Analytics</span>
+                </a>
+                
+                <div class="pt-4">
+                    <p class="px-4 text-xs font-semibold text-gray-400 uppercase tracking-wider">Data Framework</p>
+                </div>
+                
+                <a href="/data-sources" class="sidebar-link flex items-center space-x-3 px-4 py-3 rounded-lg text-gray-700 {% if 'data-sources' in request.url.path %}active{% endif %}">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 7v10c0 2 1 3 3 3h10c2 0 3-1 3-3V7c0-2-1-3-3-3H7C5 4 4 5 4 7zM9 12h6"/>
+                    </svg>
+                    <span>Data Sources</span>
+                </a>
+                
+                <a href="/data-browser" class="sidebar-link flex items-center space-x-3 px-4 py-3 rounded-lg text-gray-700 {% if 'data-browser' in request.url.path %}active{% endif %}">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-3 7h3m-3 4h3m-6-4h.01M9 16h.01"/>
+                    </svg>
+                    <span>Data Browser</span>
+                </a>
+                
+                <div class="pt-4">
+                    <p class="px-4 text-xs font-semibold text-gray-400 uppercase tracking-wider">AI & Learning</p>
+                </div>
+                
+                <a href="/global-library" class="sidebar-link flex items-center space-x-3 px-4 py-3 rounded-lg text-gray-700 {% if 'global-library' in request.url.path %}active{% endif %}">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3.055 11H5a2 2 0 012 2v1a2 2 0 002 2 2 2 0 012 2v2.945M8 3.935V5.5A2.5 2.5 0 0010.5 8h.5a2 2 0 012 2 2 2 0 104 0 2 2 0 012-2h1.064M15 20.488V18a2 2 0 012-2h3.064M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                    </svg>
+                    <span>Global IC Library</span>
+                </a>
+                
+                <div class="pt-4">
+                    <p class="px-4 text-xs font-semibold text-gray-400 uppercase tracking-wider">Delivery Service</p>
+                </div>
+                
+                <a href="/intelligence-chat" class="sidebar-link flex items-center space-x-3 px-4 py-3 rounded-lg text-gray-700 {% if 'intelligence-chat' in request.url.path %}active{% endif %}">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 10h.01M12 10h.01M16 10h.01M9 16H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-5l-5 5v-5z"/>
+                    </svg>
+                    <span>Intelligence Chat</span>
+                </a>
+                
+                <a href="/mcp-services" class="sidebar-link flex items-center space-x-3 px-4 py-3 rounded-lg text-gray-700 {% if 'mcp-services' in request.url.path %}active{% endif %}">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 9l3 3-3 3m5 0h3M5 20h14a2 2 0 002-2V6a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/>
+                    </svg>
+                    <span>MCP Services</span>
+                </a>
+                
+                <a href="/api-server" class="sidebar-link flex items-center space-x-3 px-4 py-3 rounded-lg text-gray-700 {% if 'api-server' in request.url.path %}active{% endif %}">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 12h14M5 12a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v4a2 2 0 01-2 2M5 12a2 2 0 00-2 2v4a2 2 0 002 2h14a2 2 0 002-2v-4a2 2 0 00-2-2m-2-4h.01M17 16h.01"/>
+                    </svg>
+                    <span>API Server</span>
+                </a>
+                
+                <a href="/intelligence-as-code" class="sidebar-link flex items-center space-x-3 px-4 py-3 rounded-lg text-gray-700 {% if 'intelligence-as-code' in request.url.path %}active{% endif %}">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 20l4-16m4 4l4 4-4 4M6 16l-4-4 4-4"/>
+                    </svg>
+                    <span>Intelligence-as-Code</span>
+                </a>
+                
+                <div class="pt-4">
+                    <p class="px-4 text-xs font-semibold text-gray-400 uppercase tracking-wider">Settings</p>
+                </div>
+                
+                <a href="/vendor-support" class="sidebar-link flex items-center space-x-3 px-4 py-3 rounded-lg text-gray-700 {% if 'vendor-support' in request.url.path %}active{% endif %}">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10"/>
+                    </svg>
+                    <span>Vendor & NOS Support</span>
+                </a>
+                
+                <a href="/tenants" class="sidebar-link flex items-center space-x-3 px-4 py-3 rounded-lg text-gray-700 {% if 'tenants' in request.url.path %}active{% endif %}">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z"/>
+                    </svg>
+                    <span>Tenants</span>
+                </a>
+            </nav>
+        </aside>
+        
+        <!-- Main Content -->
+        <main class="flex-1 ml-64 p-8">
+            {% block content %}{% endblock %}
+        </main>
+    </div>
+    
+    <!-- AI Copilot Panel -->
+    <div id="ai-copilot-panel" class="fixed right-0 top-14 h-[calc(100vh-3.5rem)] w-96 bg-white shadow-2xl transform translate-x-full transition-transform duration-300 z-30 flex flex-col">
+        <!-- Panel Header -->
+        <div class="bg-gradient-to-r from-purple-600 to-cisco-blue p-4 flex items-center justify-between">
+            <div class="flex items-center space-x-2">
+                <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.548.547A3.374 3.374 0 0014 18.469V19a2 2 0 11-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z"/>
+                </svg>
+                <span class="text-white font-semibold">AI Copilot</span>
+            </div>
+            <button onclick="toggleAICopilot()" class="text-white hover:text-gray-200">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
+                </svg>
+            </button>
+        </div>
+        
+        <!-- Tab Navigation -->
+        <div class="flex border-b border-gray-200">
+            <button onclick="switchAITab('generate')" id="tab-generate" class="flex-1 py-3 text-sm font-medium text-purple-600 border-b-2 border-purple-600">
+                Generate
+            </button>
+            <button onclick="switchAITab('chat')" id="tab-chat" class="flex-1 py-3 text-sm font-medium text-gray-500 hover:text-gray-700">
+                Chat
+            </button>
+            <button onclick="switchAITab('library')" id="tab-library" class="flex-1 py-3 text-sm font-medium text-gray-500 hover:text-gray-700">
+                IC Library
+            </button>
+        </div>
+        
+        <!-- LLM Model Selector -->
+        <div class="px-4 py-2 bg-gray-50 border-b border-gray-100">
+            <div class="flex items-center justify-between">
+                <span class="text-xs text-gray-500">Model:</span>
+                <select id="llm-model-select" onchange="switchModel(this.value)" 
+                    class="text-xs bg-white border border-gray-300 rounded px-2 py-1 focus:ring-1 focus:ring-purple-500 focus:border-purple-500">
+                    <option value="">Loading models...</option>
+                </select>
+            </div>
+            <div id="llm-status" class="text-center mt-1">
+                <span class="text-gray-400 text-xs">Checking AI status...</span>
+            </div>
+        </div>
+        
+        <!-- Tab Content: Generate -->
+        <div id="content-generate" class="flex-1 overflow-y-auto p-4 space-y-4">
+            <div class="text-sm text-gray-600 mb-4">
+                <p class="font-medium text-gray-800">AI-Powered Content Generation</p>
+                <p>Select data sources to auto-populate IC fields with synthesized content.</p>
+            </div>
+            
+            <div class="space-y-3">
+                <label class="flex items-center p-3 bg-gray-50 rounded-lg hover:bg-gray-100 cursor-pointer border border-gray-200">
+                    <input type="checkbox" id="src-csone" checked class="w-4 h-4 text-purple-600 rounded">
+                    <div class="ml-3">
+                        <span class="font-medium text-gray-800">CSOne Cases</span>
+                        <p class="text-xs text-gray-500">Support cases and resolutions</p>
+                    </div>
+                </label>
+                
+                <label class="flex items-center p-3 bg-gray-50 rounded-lg hover:bg-gray-100 cursor-pointer border border-gray-200">
+                    <input type="checkbox" id="src-defects" checked class="w-4 h-4 text-purple-600 rounded">
+                    <div class="ml-3">
+                        <span class="font-medium text-gray-800">CDETS Defects</span>
+                        <p class="text-xs text-gray-500">Bug reports and fixes</p>
+                    </div>
+                </label>
+                
+                <label class="flex items-center p-3 bg-gray-50 rounded-lg hover:bg-gray-100 cursor-pointer border border-gray-200">
+                    <input type="checkbox" id="src-telemetry" class="w-4 h-4 text-purple-600 rounded">
+                    <div class="ml-3">
+                        <span class="font-medium text-gray-800">Telemetry Patterns</span>
+                        <p class="text-xs text-gray-500">Historical device telemetry</p>
+                    </div>
+                </label>
+                
+                <label class="flex items-center p-3 bg-gray-50 rounded-lg hover:bg-gray-100 cursor-pointer border border-gray-200">
+                    <input type="checkbox" id="src-existing-ic" class="w-4 h-4 text-purple-600 rounded">
+                    <div class="ml-3">
+                        <span class="font-medium text-gray-800">Existing ICs</span>
+                        <p class="text-xs text-gray-500">Similar fault signatures & guides</p>
+                    </div>
+                </label>
+            </div>
+            
+            <div class="mt-4">
+                <label class="block text-sm font-medium text-gray-700 mb-2">Context / Keywords</label>
+                <textarea id="ai-context" rows="3" placeholder="e.g., PSU voltage fault on 8000 series..." 
+                    class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-purple-500"></textarea>
+            </div>
+            
+            <button onclick="generateContent()" class="w-full py-3 bg-gradient-to-r from-purple-600 to-cisco-blue text-white font-medium rounded-lg hover:opacity-90 transition-opacity flex items-center justify-center space-x-2">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"/>
+                </svg>
+                <span>Generate Content</span>
+            </button>
+            
+            <!-- Generation Result -->
+            <div id="ai-result" class="hidden mt-4 p-4 bg-purple-50 border border-purple-200 rounded-lg">
+                <div class="flex items-center justify-between mb-3">
+                    <span class="text-sm font-medium text-purple-800">Generated Content</span>
+                </div>
+                <div id="ai-result-content" class="text-sm text-gray-700 space-y-2 mb-4"></div>
+                <button onclick="applyGenerated()" id="apply-btn" class="w-full py-2 bg-green-600 text-white font-medium rounded-lg hover:bg-green-700 transition-colors flex items-center justify-center space-x-2">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/>
+                    </svg>
+                    <span>Apply to Form</span>
+                </button>
+                <p id="apply-error" class="hidden mt-2 text-xs text-red-600 text-center"></p>
+            </div>
+        </div>
+        
+        <!-- Tab Content: Chat -->
+        <div id="content-chat" class="hidden flex-1 flex flex-col min-h-0">
+            <div id="chat-messages" class="flex-1 overflow-y-auto p-4 space-y-3 max-h-[calc(100vh-280px)]">
+                <div class="flex items-start space-x-2">
+                    <div class="w-8 h-8 bg-purple-100 rounded-full flex items-center justify-center flex-shrink-0">
+                        <svg class="w-4 h-4 text-purple-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.548.547A3.374 3.374 0 0014 18.469V19a2 2 0 11-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z"/>
+                        </svg>
+                    </div>
+                    <div class="bg-gray-100 rounded-lg p-3 max-w-[85%]">
+                        <p class="text-sm text-gray-700 font-medium mb-2">Hi! I'm your IC Copilot 🤖</p>
+                        <p class="text-sm text-gray-600 mb-3">I can help you edit IC content. Try these quick actions or type a command:</p>
+                        <div class="flex flex-wrap gap-2">
+                            <button onclick="sendQuickCommand('make it shorter')" class="px-2 py-1 bg-white border border-gray-300 rounded text-xs hover:bg-gray-50">Make shorter</button>
+                            <button onclick="sendQuickCommand('suggest improvements')" class="px-2 py-1 bg-white border border-gray-300 rounded text-xs hover:bg-gray-50">Suggest improvements</button>
+                            <button onclick="sendQuickCommand('set severity to critical')" class="px-2 py-1 bg-white border border-gray-300 rounded text-xs hover:bg-gray-50">Set Critical</button>
+                            <button onclick="sendQuickCommand('help')" class="px-2 py-1 bg-white border border-gray-300 rounded text-xs hover:bg-gray-50">More commands</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="p-4 border-t border-gray-200">
+                <div class="flex space-x-2">
+                    <input type="text" id="chat-input" placeholder="Type a command like 'make it shorter'..." 
+                        class="flex-1 px-3 py-2 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-purple-500"
+                        onkeypress="if(event.key==='Enter')sendChatMessage()">
+                    <button onclick="sendChatMessage()" class="px-4 py-2 bg-purple-600 text-white rounded-lg hover:bg-purple-700">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8"/>
+                        </svg>
+                    </button>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Tab Content: Library -->
+        <div id="content-library" class="hidden flex-1 overflow-y-auto p-4 space-y-4">
+            <div class="text-sm text-gray-600 mb-4">
+                <p class="font-medium text-gray-800">Global IC Library</p>
+                <p>Browse and import ICs from the cross-tenant knowledge base.</p>
+            </div>
+            
+            <div class="relative">
+                <input type="text" id="library-search" placeholder="Search ICs..." 
+                    class="w-full px-3 py-2 pl-10 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-purple-500"
+                    oninput="searchLibrary(this.value)">
+                <svg class="w-5 h-5 text-gray-400 absolute left-3 top-2.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
+                </svg>
+            </div>
+            
+            <div id="library-results" class="space-y-3">
+                <!-- Library items will be populated here -->
+            </div>
+        </div>
+    </div>
+    
+    <!-- AI Copilot Scripts -->
+    <script>
+        let aiPanelOpen = false;
+        let currentFormData = null;
+        let generatedData = null;
+        
+        // Sample Global IC Library data (simulating cross-tenant learning)
+        const globalICLibrary = [
+            { id: 'g1', type: 'signature', name: 'PSU Over-Temperature Fault', tenant: 'Global', severity: 'CRITICAL', tags: ['psu', 'thermal'], description: 'Detects PSU over-temperature conditions across 8000/9000 series' },
+            { id: 'g2', type: 'signature', name: 'Fabric Link Degradation', tenant: 'Global', severity: 'MAJOR', tags: ['fabric', 'link'], description: 'Monitors fabric interconnect link quality degradation' },
+            { id: 'g3', type: 'signature', name: 'Memory ECC Errors', tenant: 'Global', severity: 'WARNING', tags: ['memory', 'hardware'], description: 'Tracks correctable and uncorrectable memory errors' },
+            { id: 'g4', type: 'remediation', name: 'Fan Tray Replacement Procedure', tenant: 'Global', steps: 5, description: 'Step-by-step guide for hot-swapping fan trays' },
+            { id: 'g5', type: 'remediation', name: 'Optics Troubleshooting Guide', tenant: 'Global', steps: 8, description: 'Comprehensive optics diagnostics and replacement' },
+            { id: 'g6', type: 'signature', name: 'BGP Session Flapping', tenant: 'Global', severity: 'MAJOR', tags: ['bgp', 'routing'], description: 'Detects unstable BGP peer sessions' },
+            { id: 'g7', type: 'workflow', name: 'Linecard Reset Workflow', tenant: 'Global', steps: 4, description: 'Automated linecard power cycle procedure' },
+        ];
+        
+        function toggleAICopilot() {
+            const panel = document.getElementById('ai-copilot-panel');
+            aiPanelOpen = !aiPanelOpen;
+            if (aiPanelOpen) {
+                panel.classList.remove('translate-x-full');
+                loadLibrary();
+            } else {
+                panel.classList.add('translate-x-full');
+            }
+        }
+        
+        function switchAITab(tab) {
+            // Hide all content
+            document.querySelectorAll('[id^="content-"]').forEach(el => el.classList.add('hidden'));
+            // Reset all tabs
+            document.querySelectorAll('[id^="tab-"]').forEach(el => {
+                el.classList.remove('text-purple-600', 'border-b-2', 'border-purple-600');
+                el.classList.add('text-gray-500');
+            });
+            // Show selected content
+            document.getElementById('content-' + tab).classList.remove('hidden');
+            // Activate tab
+            const activeTab = document.getElementById('tab-' + tab);
+            activeTab.classList.remove('text-gray-500');
+            activeTab.classList.add('text-purple-600', 'border-b-2', 'border-purple-600');
+        }
+        
+        async function generateContent() {
+            const context = document.getElementById('ai-context').value;
+            const sources = {
+                csone: document.getElementById('src-csone').checked,
+                defects: document.getElementById('src-defects').checked,
+                telemetry: document.getElementById('src-telemetry').checked,
+                existingIc: document.getElementById('src-existing-ic').checked
+            };
+            
+            // Show loading state
+            const resultDiv = document.getElementById('ai-result');
+            const contentDiv = document.getElementById('ai-result-content');
+            resultDiv.classList.remove('hidden');
+            contentDiv.innerHTML = '<div class="flex items-center space-x-2"><div class="animate-spin w-4 h-4 border-2 border-purple-600 border-t-transparent rounded-full"></div><span>Analyzing data sources...</span></div>';
+            
+            // Simulate AI processing delay
+            await new Promise(resolve => setTimeout(resolve, 1500));
+            
+            // Generate sample content based on context
+            generatedData = generateSampleContent(context, sources);
+            
+            // Display result
+            contentDiv.innerHTML = `
+                <div class="space-y-2">
+                    <div><span class="font-medium">Name:</span> ${generatedData.name}</div>
+                    <div><span class="font-medium">Severity:</span> <span class="px-2 py-1 bg-red-100 text-red-800 rounded text-xs">${generatedData.severity}</span></div>
+                    <div><span class="font-medium">Description:</span> ${generatedData.description}</div>
+                    <div><span class="font-medium">Component:</span> ${generatedData.component}</div>
+                    <div class="text-xs text-gray-500 mt-2">
+                        <span class="font-medium">Sources used:</span> ${Object.entries(sources).filter(([k,v]) => v).map(([k]) => k).join(', ')}
+                    </div>
+                </div>
+            `;
+        }
+        
+        function generateSampleContent(context, sources) {
+            // Simulate AI-generated content based on context keywords
+            const keywords = context.toLowerCase();
+            
+            if (keywords.includes('psu') || keywords.includes('power') || keywords.includes('voltage')) {
+                return {
+                    name: 'PSU_VOLTAGE_ANOMALY_FAULT',
+                    severity: 'CRITICAL',
+                    description: 'Power supply unit voltage deviation detected. This fault is triggered when PSU output voltage exceeds acceptable thresholds, potentially indicating imminent hardware failure or power quality issues.',
+                    component: 'PSU',
+                    conditions: { logic: '1', events: [{ id: 1, type: 'syslog', path: 'syslog', evaluation: { type: 'regex', value: 'PKT_INFRA-FM-.*-FAULT.*voltage' }, match_count: 1 }] }
+                };
+            } else if (keywords.includes('fan') || keywords.includes('thermal') || keywords.includes('temperature')) {
+                return {
+                    name: 'FAN_THERMAL_DEGRADATION_FAULT',
+                    severity: 'MAJOR',
+                    description: 'Fan tray thermal performance degradation detected. Indicates potential bearing wear or obstruction affecting cooling efficiency.',
+                    component: 'FAN',
+                    conditions: { logic: '1', events: [{ id: 1, type: 'syslog', path: 'syslog', evaluation: { type: 'regex', value: 'PKT_INFRA-FM-.*thermal.*alarm' }, match_count: 2 }] }
+                };
+            } else if (keywords.includes('optic') || keywords.includes('transceiver') || keywords.includes('sfp')) {
+                return {
+                    name: 'OPTICS_SIGNAL_DEGRADATION_FAULT',
+                    severity: 'WARNING',
+                    description: 'Optical transceiver signal quality degradation detected. RX/TX power levels approaching threshold limits.',
+                    component: 'OPTICS',
+                    conditions: { logic: '1', events: [{ id: 1, type: 'telemetry', path: 'openconfig-platform:components/component/transceiver', evaluation: { type: 'threshold', value: '-15', operator: 'lt' }, match_count: 1 }] }
+                };
+            } else {
+                return {
+                    name: 'SYSTEM_HEALTH_ANOMALY_FAULT',
+                    severity: 'WARNING',
+                    description: 'System health anomaly detected based on pattern analysis of historical data and similar cases.',
+                    component: 'OTHER',
+                    conditions: { logic: '1', events: [{ id: 1, type: 'syslog', path: 'syslog', evaluation: { type: 'regex', value: '.*FAULT.*|.*ERROR.*' }, match_count: 3 }] }
+                };
+            }
+        }
+        
+        function applyGenerated() {
+            const errorEl = document.getElementById('apply-error');
+            const applyBtn = document.getElementById('apply-btn');
+            errorEl.classList.add('hidden');
+            
+            if (!generatedData) {
+                errorEl.textContent = 'No generated content to apply.';
+                errorEl.classList.remove('hidden');
+                return;
+            }
+            
+            // Try to populate form fields if they exist on the current page
+            const nameField = document.getElementById('name');
+            const severityField = document.getElementById('severity');
+            const descField = document.getElementById('description');
+            const componentField = document.getElementById('component');
+            
+            // Check if we're on a form page
+            if (!nameField && !descField) {
+                errorEl.textContent = 'Please navigate to a Fault Signature or Remediation form first, then generate and apply.';
+                errorEl.classList.remove('hidden');
+                return;
+            }
+            
+            let applied = 0;
+            if (nameField && generatedData.name) { nameField.value = generatedData.name; applied++; }
+            if (severityField && generatedData.severity) { severityField.value = generatedData.severity; applied++; }
+            if (descField && generatedData.description) { descField.value = generatedData.description; applied++; }
+            if (componentField && generatedData.component) { componentField.value = generatedData.component; applied++; }
+            
+            if (applied > 0) {
+                // Show success state on button
+                applyBtn.innerHTML = '<svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg><span>Applied!</span>';
+                applyBtn.classList.remove('bg-green-600', 'hover:bg-green-700');
+                applyBtn.classList.add('bg-gray-400', 'cursor-not-allowed');
+                applyBtn.disabled = true;
+                
+                // Show notification instead of closing panel
+                showNotification(`Applied ${applied} field(s) to form`);
+                
+                // Reset button state after a delay (keep panel open)
+                setTimeout(() => {
+                    applyBtn.innerHTML = '<svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg><span>Apply to Form</span>';
+                    applyBtn.classList.add('bg-green-600', 'hover:bg-green-700');
+                    applyBtn.classList.remove('bg-gray-400', 'cursor-not-allowed');
+                    applyBtn.disabled = false;
+                }, 2000);
+            } else {
+                errorEl.textContent = 'Could not find matching form fields on this page.';
+                errorEl.classList.remove('hidden');
+            }
+        }
+        
+        function sendQuickCommand(command) {
+            document.getElementById('chat-input').value = command;
+            sendChatMessage();
+        }
+        
+        let chatHistory = [];
+        let llmAvailable = false;
+        let lastAIResponse = '';
+        
+        // Apply AI response to form fields
+        function applyFromChat(responseId) {
+            const responseEl = document.getElementById(responseId);
+            if (!responseEl) return;
+            
+            const text = responseEl.innerText;
+            console.log('Applying from text:', text); // Debug
+            
+            // Extract and apply different parts of the response
+            const nameField = document.getElementById('name');
+            const descField = document.getElementById('description');
+            const severityField = document.getElementById('severity');
+            const componentField = document.getElementById('component');
+            
+            let applied = [];
+            
+            // Look for fault signature name - multiple patterns
+            // Pattern 1: "NAME_WITH_UNDERSCORES" in quotes
+            // Pattern 2: Name with spaces in quotes that we'll convert
+            // Pattern 3: After "name:" or "suggested name:"
+            let nameMatch = text.match(/"([A-Z][A-Z0-9_\s-]+(?:Fault|Error|Alert|Warning|Issue)?[A-Z0-9_\s-]*)"/i);
+            if (!nameMatch) nameMatch = text.match(/(?:name|signature)[:\s]+["']?([A-Za-z][A-Za-z0-9_\s-]+)/i);
+            if (!nameMatch) nameMatch = text.match(/['"]([A-Z][A-Z0-9_]+(?:_[A-Z0-9]+)+)['"]/); // UPPER_CASE_NAME
+            
+            if (nameMatch && nameField) {
+                // Convert to UPPER_CASE_WITH_UNDERSCORES format
+                let name = nameMatch[1].trim()
+                    .toUpperCase()
+                    .replace(/[\s-]+/g, '_')
+                    .replace(/[^A-Z0-9_]/g, '');
+                if (name.length > 3) {
+                    nameField.value = name;
+                    applied.push('name');
+                }
+            }
+            
+            // Look for severity - be more flexible
+            const severityPatterns = [
+                /severity[:\s]+["']?(CRITICAL|MAJOR|WARNING|MINOR)["']?/i,
+                /(?:recommend|suggest)[^\n]*(CRITICAL|MAJOR|WARNING|MINOR)/i,
+                /\b(CRITICAL|MAJOR|WARNING|MINOR)\s+severity/i,
+                /severity\s+level[:\s]+["']?(CRITICAL|MAJOR|WARNING|MINOR)/i
+            ];
+            for (const pattern of severityPatterns) {
+                const match = text.match(pattern);
+                if (match && severityField) {
+                    severityField.value = match[1].toUpperCase();
+                    applied.push('severity');
+                    break;
+                }
+            }
+            
+            // Look for description - find quoted text after description keywords
+            const descPatterns = [
+                /(?:improved|better|new|suggested)\s+description[:\s]*["']([^"']+)["']/i,
+                /description[:\s]*["']([^"']+)["']/i,
+                /here'?s?\s+(?:an?\s+)?(?:improved|better)?\s*description[:\s]*\n*["']?([^"'\n]+(?:\.[^"'\n]+)?)/i,
+                // Look for the first substantial quoted text (likely the description)
+                /"([^"]{50,})"/
+            ];
+            
+            for (const pattern of descPatterns) {
+                const match = text.match(pattern);
+                if (match && descField && match[1].length > 20) {
+                    descField.value = match[1].trim().replace(/^["']|["']$/g, '');
+                    applied.push('description');
+                    break;
+                }
+            }
+            
+            // If no description found with patterns, try to find the longest quoted text
+            if (!applied.includes('description') && descField) {
+                const allQuoted = text.match(/"[^"]{30,}"/g) || [];
+                if (allQuoted.length > 0) {
+                    // Get the longest quoted text
+                    const longest = allQuoted.reduce((a, b) => a.length > b.length ? a : b);
+                    descField.value = longest.replace(/^"|"$/g, '').trim();
+                    applied.push('description');
+                }
+            }
+            
+            // Look for component
+            const components = ['FAN', 'PSU', 'OPTICS', 'LINECARD', 'FABRIC', 'CPU', 'MEMORY', 'CHASSIS', 'INTERFACE', 'SOFTWARE'];
+            for (const comp of components) {
+                if (text.toUpperCase().includes(comp) && componentField) {
+                    const options = Array.from(componentField.options).map(o => o.value);
+                    if (options.includes(comp)) {
+                        componentField.value = comp;
+                        if (!applied.includes('component')) applied.push('component');
+                        break;
+                    }
+                }
+            }
+            
+            // Look for product_ids (array format)
+            const productIdsField = document.getElementById('product_ids');
+            if (productIdsField) {
+                // Match: product_ids: ["8808-SYS", "8818-SYS"] or product_ids: "8808-SYS, 8818-SYS"
+                const productMatch = text.match(/product_ids?[:\s]*\[([^\]]+)\]/i) ||
+                                     text.match(/product_ids?[:\s]*["']([^"']+)["']/i);
+                if (productMatch) {
+                    // Extract values from array format or comma-separated
+                    let products = productMatch[1]
+                        .replace(/["']/g, '')
+                        .split(',')
+                        .map(p => p.trim())
+                        .filter(p => p);
+                    if (products.length > 0) {
+                        productIdsField.value = products.join(', ');
+                        applied.push('product_ids');
+                    }
+                }
+            }
+            
+            // Look for tags (array format)
+            const tagsField = document.getElementById('tags');
+            if (tagsField) {
+                // Match: tags: ["hardware", "critical"] or tags: "hardware, critical"
+                const tagsMatch = text.match(/tags?[:\s]*\[([^\]]+)\]/i) ||
+                                  text.match(/tags?[:\s]*["']([^"']+)["']/i);
+                if (tagsMatch) {
+                    let tags = tagsMatch[1]
+                        .replace(/["']/g, '')
+                        .split(',')
+                        .map(t => t.trim())
+                        .filter(t => t);
+                    if (tags.length > 0) {
+                        tagsField.value = tags.join(', ');
+                        applied.push('tags');
+                    }
+                }
+            }
+            
+            if (applied.length > 0) {
+                // Show success feedback
+                const btn = event.target.closest('button');
+                if (btn) {
+                    btn.innerHTML = '<svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg><span>Applied!</span>';
+                    btn.classList.remove('bg-green-600', 'hover:bg-green-700');
+                    btn.classList.add('bg-gray-400');
+                    // Reset after 2 seconds
+                    setTimeout(() => {
+                        btn.innerHTML = '<svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg><span>Apply to IC</span>';
+                        btn.classList.add('bg-green-600', 'hover:bg-green-700');
+                        btn.classList.remove('bg-gray-400');
+                    }, 2000);
+                }
+                
+                // Show notification
+                showNotification(`Applied: ${applied.join(', ')}`);
+            } else {
+                showNotification('No applicable content found. Try asking the AI to format the response with quoted values.', 'warning');
+            }
+        }
+        
+        function copyResponse(responseId) {
+            const responseEl = document.getElementById(responseId);
+            if (!responseEl) return;
+            
+            navigator.clipboard.writeText(responseEl.innerText).then(() => {
+                const btn = event.target.closest('button');
+                if (btn) {
+                    const originalText = btn.innerHTML;
+                    btn.innerHTML = '<svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg><span>Copied!</span>';
+                    setTimeout(() => { btn.innerHTML = originalText; }, 1500);
+                }
+            });
+        }
+        
+        function showNotification(message, type = 'success') {
+            const notification = document.createElement('div');
+            notification.className = `fixed top-20 right-6 ${type === 'success' ? 'bg-green-500' : 'bg-yellow-500'} text-white px-4 py-3 rounded-lg shadow-lg z-50 flex items-center space-x-2`;
+            notification.innerHTML = `<svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg><span>${message}</span>`;
+            document.body.appendChild(notification);
+            setTimeout(() => notification.remove(), 3000);
+        }
+        
+        // Check LLM status and load models
+        async function checkLLMStatus() {
+            try {
+                // Get status
+                const statusRes = await fetch('/api/v1/ai/status');
+                if (statusRes.ok) {
+                    const status = await statusRes.json();
+                    llmAvailable = status.available;
+                    
+                    // Update status indicator
+                    const statusIndicator = document.getElementById('llm-status');
+                    if (statusIndicator) {
+                        if (status.available) {
+                            statusIndicator.innerHTML = `<span class="text-green-600 text-xs">● Connected to ${status.provider}</span>`;
+                        } else {
+                            statusIndicator.innerHTML = `<span class="text-yellow-600 text-xs">● Fallback mode (no LLM)</span>`;
+                        }
+                    }
+                }
+                
+                // Load available models
+                const modelsRes = await fetch('/api/v1/ai/models');
+                if (modelsRes.ok) {
+                    const data = await modelsRes.json();
+                    const select = document.getElementById('llm-model-select');
+                    if (select && data.models.length > 0) {
+                        select.innerHTML = data.models.map(m => 
+                            `<option value="${m.name}" ${m.name === data.current_model ? 'selected' : ''}>${m.name} (${m.size})</option>`
+                        ).join('');
+                    } else if (select) {
+                        select.innerHTML = '<option value="">No models available</option>';
+                    }
+                }
+            } catch (e) {
+                console.log('LLM status check failed, using fallback');
+                const statusIndicator = document.getElementById('llm-status');
+                if (statusIndicator) {
+                    statusIndicator.innerHTML = `<span class="text-yellow-600 text-xs">● Offline mode</span>`;
+                }
+            }
+        }
+        
+        async function switchModel(modelName) {
+            if (!modelName) return;
+            
+            const statusIndicator = document.getElementById('llm-status');
+            statusIndicator.innerHTML = `<span class="text-blue-600 text-xs">● Switching to ${modelName}...</span>`;
+            
+            try {
+                const res = await fetch(`/api/v1/ai/switch-model?model_name=${encodeURIComponent(modelName)}`, {
+                    method: 'POST'
+                });
+                
+                if (res.ok) {
+                    statusIndicator.innerHTML = `<span class="text-green-600 text-xs">● Using ${modelName}</span>`;
+                    // Clear chat history when switching models
+                    chatHistory = [];
+                } else {
+                    const error = await res.json();
+                    statusIndicator.innerHTML = `<span class="text-red-600 text-xs">● Error: ${error.detail}</span>`;
+                }
+            } catch (e) {
+                statusIndicator.innerHTML = `<span class="text-red-600 text-xs">● Switch failed</span>`;
+            }
+        }
+        
+        // Schema definitions for each IC type
+        const IC_SCHEMAS = {
+            'fault_signature': {
+                type: 'Fault Signature',
+                fields: {
+                    name: { type: 'string', format: 'UPPER_CASE_WITH_UNDERSCORES', example: 'PSU_OVER_VOLTAGE_FAULT', required: true },
+                    severity: { type: 'enum', values: ['CRITICAL', 'MAJOR', 'WARNING', 'MINOR'], required: true },
+                    description: { type: 'string', maxLength: 500, required: true },
+                    component: { type: 'enum', values: ['FAN', 'PSU', 'CHASSIS', 'LINECARD', 'FABRIC', 'OPTICS', 'CPU', 'MEMORY', 'STORAGE', 'INTERFACE', 'SOFTWARE', 'OTHER'], required: true },
+                    product_ids: { type: 'array', items: 'string', example: ['8808-SYS', '8818-SYS'] },
+                    tags: { type: 'array', items: 'string', example: ['thermal', 'hardware', 'critical'] },
+                    conditions: {
+                        type: 'object',
+                        properties: {
+                            logic: { type: 'string', example: '1 AND 2' },
+                            events: {
+                                type: 'array',
+                                items: {
+                                    id: 'number',
+                                    type: { enum: ['syslog', 'snmp_trap', 'telemetry', 'cli_output'] },
+                                    evaluation: { type: { enum: ['regex', 'threshold'] }, value: 'string' },
+                                    match_count: 'number'
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            'remediation_guide': {
+                type: 'Remediation Guide',
+                fields: {
+                    title: { type: 'string', required: true },
+                    overview: { type: 'string', description: 'Summary of the remediation process', required: true },
+                    fault_condition: { type: 'string', description: 'What fault this remediates' },
+                    applicable_products: { type: 'string', example: 'Cisco 8000 Series' },
+                    steps: {
+                        type: 'array',
+                        items: {
+                            name: { type: 'string', required: true },
+                            action: { type: 'string', required: true },
+                            description: { type: 'string', required: true },
+                            expected_outcome: { type: 'string', required: true },
+                            cli_commands: { type: 'array', items: 'string' },
+                            escalation_type: { type: 'enum', values: ['HTTS', 'RMA', 'SME', null] }
+                        }
+                    }
+                }
+            },
+            'health_check_rule': {
+                type: 'Health Check Rule',
+                fields: {
+                    name: { type: 'string', format: 'UPPER_CASE_WITH_UNDERSCORES', required: true },
+                    description: { type: 'string', required: true },
+                    component: { type: 'string', required: true },
+                    check_type: { type: 'enum', values: ['threshold', 'pattern', 'comparison', 'existence'] },
+                    operator: { type: 'enum', values: ['gt', 'lt', 'eq', 'ne', 'gte', 'lte', 'contains', 'matches'] },
+                    threshold_value: { type: 'string' },
+                    pass_criteria: { type: 'string', description: 'What constitutes a passing check' },
+                    fail_action: { type: 'string', description: 'What to do on failure' }
+                }
+            },
+            'diagnostic_collection': {
+                type: 'Diagnostic Data Collection List',
+                fields: {
+                    name: { type: 'string', required: true },
+                    description: { type: 'string', required: true },
+                    collection_type: { type: 'enum', values: ['CLI', 'GNMI_GET', 'GNMI_SUBSCRIBE', 'SCRIPT', 'CONFIG'], required: true },
+                    command: { type: 'string', description: 'CLI command or gNMI path' },
+                    script_content: { type: 'string', description: 'Python script for SCRIPT type' },
+                    output_format: { type: 'enum', values: ['TEXT', 'JSON', 'XML'] }
+                }
+            },
+            'diagnostic_parser': {
+                type: 'Diagnostic Data Parser',
+                fields: {
+                    name: { type: 'string', required: true },
+                    description: { type: 'string', required: true },
+                    parser_type: { type: 'enum', values: ['REGEX', 'JMESPATH'], required: true },
+                    pattern: { type: 'string', description: 'Regex pattern or JMESPath expression' },
+                    output_fields: { type: 'array', items: 'string', description: 'Names of extracted fields' }
+                }
+            }
+        };
+        
+        // Detect current page type based on URL
+        function detectPageType() {
+            const path = window.location.pathname;
+            if (path.includes('/signatures')) return 'fault_signature';
+            if (path.includes('/remediation')) return 'remediation_guide';
+            if (path.includes('/health-check-rules')) return 'health_check_rule';
+            if (path.includes('/diagnostic-collections')) return 'diagnostic_collection';
+            if (path.includes('/diagnostic-parsers')) return 'diagnostic_parser';
+            return null;
+        }
+        
+        // Get schema for current page
+        function getCurrentSchema() {
+            const pageType = detectPageType();
+            return pageType ? IC_SCHEMAS[pageType] : null;
+        }
+        
+        // Get current form context with schema info
+        function getFormContext() {
+            const context = {};
+            const nameField = document.getElementById('name');
+            const descField = document.getElementById('description');
+            const severityField = document.getElementById('severity');
+            const componentField = document.getElementById('component');
+            const overviewField = document.getElementById('overview');
+            const titleField = document.getElementById('title');
+            
+            if (nameField?.value) context.name = nameField.value;
+            if (descField?.value) context.description = descField.value;
+            if (severityField?.value) context.severity = severityField.value;
+            if (componentField?.value) context.component = componentField.value;
+            if (overviewField?.value) context.overview = overviewField.value;
+            if (titleField?.value) context.title = titleField.value;
+            
+            // Add schema information
+            const schema = getCurrentSchema();
+            if (schema) {
+                context._schema = schema;
+                context._page_type = detectPageType();
+            }
+            
+            return Object.keys(context).length > 0 ? context : null;
+        }
+        
+        async function sendChatMessage() {
+            const input = document.getElementById('chat-input');
+            const message = input.value.trim();
+            if (!message) return;
+            
+            const messagesDiv = document.getElementById('chat-messages');
+            
+            // Add user message
+            messagesDiv.innerHTML += `
+                <div class="flex items-start space-x-2 justify-end">
+                    <div class="bg-purple-600 text-white rounded-lg p-3 max-w-[80%]">
+                        <p class="text-sm">${escapeHtml(message)}</p>
+                    </div>
+                    <div class="w-8 h-8 bg-cisco-blue rounded-full flex items-center justify-center flex-shrink-0">
+                        <span class="text-white text-xs font-medium">CX</span>
+                    </div>
+                </div>
+            `;
+            
+            input.value = '';
+            messagesDiv.scrollTop = messagesDiv.scrollHeight;
+            
+            // Show typing indicator
+            const typingId = 'typing-' + Date.now();
+            messagesDiv.innerHTML += `
+                <div id="${typingId}" class="flex items-start space-x-2">
+                    <div class="w-8 h-8 bg-purple-100 rounded-full flex items-center justify-center flex-shrink-0">
+                        <svg class="w-4 h-4 text-purple-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.548.547A3.374 3.374 0 0014 18.469V19a2 2 0 11-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z"/>
+                        </svg>
+                    </div>
+                    <div class="bg-gray-100 rounded-lg p-3">
+                        <div class="flex space-x-1">
+                            <div class="w-2 h-2 bg-gray-400 rounded-full animate-bounce"></div>
+                            <div class="w-2 h-2 bg-gray-400 rounded-full animate-bounce" style="animation-delay: 0.1s"></div>
+                            <div class="w-2 h-2 bg-gray-400 rounded-full animate-bounce" style="animation-delay: 0.2s"></div>
+                        </div>
+                    </div>
+                </div>
+            `;
+            messagesDiv.scrollTop = messagesDiv.scrollHeight;
+            
+            let response;
+            try {
+                // Call AI API
+                const context = getFormContext();
+                const res = await fetch('/api/v1/ai/chat', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        message: message,
+                        context: context,
+                        history: chatHistory.slice(-6) // Last 6 messages for context
+                    })
+                });
+                
+                if (res.ok) {
+                    const data = await res.json();
+                    response = data.response;
+                    
+                    // Update chat history
+                    chatHistory.push({ role: 'user', content: message });
+                    chatHistory.push({ role: 'assistant', content: response });
+                    
+                    // Check if response contains action suggestions and apply them
+                    applyAIActions(response, message);
+                } else {
+                    // Fallback to local processing
+                    response = processCommand(message);
+                }
+            } catch (e) {
+                console.error('AI API error:', e);
+                response = processCommand(message);
+            }
+            
+            // Remove typing indicator
+            document.getElementById(typingId)?.remove();
+            
+            // Store latest response for apply
+            lastAIResponse = response;
+            
+            // Add AI response with apply button
+            const responseId = 'response-' + Date.now();
+            messagesDiv.innerHTML += `
+                <div class="flex items-start space-x-2">
+                    <div class="w-8 h-8 bg-purple-100 rounded-full flex items-center justify-center flex-shrink-0">
+                        <svg class="w-4 h-4 text-purple-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.548.547A3.374 3.374 0 0014 18.469V19a2 2 0 11-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z"/>
+                        </svg>
+                    </div>
+                    <div class="bg-gray-100 rounded-lg p-3 max-w-[85%] space-y-2">
+                        <div id="${responseId}" class="text-sm text-gray-700 prose prose-sm max-h-48 overflow-y-auto">${formatResponse(response)}</div>
+                        <div class="flex items-center space-x-2 pt-2 border-t border-gray-200">
+                            <button onclick="applyFromChat('${responseId}')" class="px-3 py-1 bg-green-600 text-white text-xs rounded hover:bg-green-700 flex items-center space-x-1">
+                                <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>
+                                <span>Apply to IC</span>
+                            </button>
+                            <button onclick="copyResponse('${responseId}')" class="px-3 py-1 bg-gray-200 text-gray-700 text-xs rounded hover:bg-gray-300 flex items-center space-x-1">
+                                <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"/></svg>
+                                <span>Copy</span>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            `;
+            messagesDiv.scrollTop = messagesDiv.scrollHeight;
+        }
+        
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+        
+        function formatResponse(text) {
+            // Convert markdown-like formatting to HTML
+            return text
+                .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
+                .replace(/\n\n/g, '</p><p>')
+                .replace(/\n/g, '<br>')
+                .replace(/`([^`]+)`/g, '<code class="bg-gray-200 px-1 rounded">$1</code>');
+        }
+        
+        function applyAIActions(response, userMessage) {
+            const lower = userMessage.toLowerCase();
+            
+            // Check if user asked to apply/update something
+            if (lower.includes('apply') || lower.includes('update') || lower.includes('change') || lower.includes('set')) {
+                // Look for quoted text in response that could be the new value
+                const quotedMatch = response.match(/"([^"]+)"/);
+                
+                if (lower.includes('description') && quotedMatch) {
+                    const descField = document.getElementById('description');
+                    if (descField) {
+                        descField.value = quotedMatch[1];
+                    }
+                }
+                
+                // Handle severity changes
+                if (lower.includes('severity')) {
+                    const severityField = document.getElementById('severity');
+                    if (severityField) {
+                        const severityMatch = response.match(/\b(CRITICAL|MAJOR|WARNING|MINOR)\b/i);
+                        if (severityMatch) {
+                            severityField.value = severityMatch[1].toUpperCase();
+                        }
+                    }
+                }
+            }
+        }
+        
+        // Initialize LLM status check
+        checkLLMStatus();
+        
+        function processCommand(message) {
+            const lower = message.toLowerCase();
+            
+            // Make description concise
+            if (lower.includes('concise') || lower.includes('shorter') || lower.includes('brief')) {
+                const descField = document.getElementById('description');
+                if (descField && descField.value) {
+                    const original = descField.value;
+                    descField.value = original.split('.').slice(0, 2).join('.') + '.';
+                    return "✓ Done! I've shortened the description to focus on the key points.";
+                }
+                return "⚠️ Navigate to a form with a description field first, then try this command.";
+            }
+            
+            // Make description longer/more detailed
+            if (lower.includes('expand') || lower.includes('detailed') || lower.includes('longer') || lower.includes('elaborate')) {
+                const descField = document.getElementById('description');
+                if (descField && descField.value) {
+                    const original = descField.value;
+                    descField.value = original + ' This condition requires immediate attention to prevent service degradation. Monitor related metrics and verify system health after remediation.';
+                    return "✓ Done! I've expanded the description with additional context.";
+                }
+                return "⚠️ Navigate to a form with a description field first.";
+            }
+            
+            // Change severity
+            if (lower.includes('severity') || lower.includes('critical') || lower.includes('major') || lower.includes('warning') || lower.includes('minor')) {
+                const severityField = document.getElementById('severity');
+                if (severityField) {
+                    if (lower.includes('critical')) { severityField.value = 'CRITICAL'; return "✓ Severity updated to CRITICAL."; }
+                    if (lower.includes('major')) { severityField.value = 'MAJOR'; return "✓ Severity updated to MAJOR."; }
+                    if (lower.includes('warning')) { severityField.value = 'WARNING'; return "✓ Severity updated to WARNING."; }
+                    if (lower.includes('minor')) { severityField.value = 'MINOR'; return "✓ Severity updated to MINOR."; }
+                    return "Which severity level? Try: 'set severity to critical' or 'make it major'";
+                }
+                return "⚠️ Navigate to a form with a severity field first.";
+            }
+            
+            // Suggest improvements
+            if (lower.includes('suggest') || lower.includes('improve') || lower.includes('review') || lower.includes('analyze')) {
+                const nameField = document.getElementById('name');
+                const descField = document.getElementById('description');
+                if (nameField || descField) {
+                    return "📋 <strong>Suggestions:</strong><br><br>• Add specific regex patterns for better detection accuracy<br>• Include expected impact in the description<br>• Add product IDs for deployment targeting<br>• Link to a remediation guide for faster resolution<br>• Consider adding relevant tags for searchability";
+                }
+                return "📋 <strong>General Tips:</strong><br><br>• Use descriptive names with component prefixes<br>• Include clear pass/fail criteria<br>• Document expected vs actual behavior<br>• Add relevant CLI commands for verification";
+            }
+            
+            // Change name
+            if (lower.includes('rename') || (lower.includes('change') && lower.includes('name'))) {
+                const nameField = document.getElementById('name');
+                if (nameField && nameField.value) {
+                    const newName = nameField.value.toUpperCase().replace(/\s+/g, '_');
+                    nameField.value = newName;
+                    return "✓ Renamed to follow naming convention: " + newName;
+                }
+                return "⚠️ Navigate to a form with a name field first.";
+            }
+            
+            // Add tags
+            if (lower.includes('tag')) {
+                const tagsField = document.getElementById('tags');
+                if (tagsField) {
+                    const currentTags = tagsField.value;
+                    const suggestedTags = 'hardware, monitoring, automated';
+                    tagsField.value = currentTags ? currentTags + ', ' + suggestedTags : suggestedTags;
+                    return "✓ Added suggested tags: " + suggestedTags;
+                }
+                return "⚠️ Navigate to a form with a tags field first.";
+            }
+            
+            // Help
+            if (lower.includes('help') || lower.includes('what can you do') || lower.includes('commands')) {
+                return "🤖 <strong>I can help you with:</strong><br><br>• \"make it shorter\" - Condense description<br>• \"expand the description\" - Add more detail<br>• \"set severity to critical\" - Change severity<br>• \"suggest improvements\" - Get recommendations<br>• \"rename it\" - Format name properly<br>• \"add tags\" - Suggest relevant tags<br>• \"clear the form\" - Reset all fields";
+            }
+            
+            // Clear form
+            if (lower.includes('clear') || lower.includes('reset')) {
+                const form = document.querySelector('form');
+                if (form) {
+                    form.reset();
+                    return "✓ Form has been cleared.";
+                }
+                return "⚠️ No form found on this page.";
+            }
+            
+            // Default response with helpful suggestions
+            const responses = [
+                "I'm here to help! Try commands like:<br>• \"make the description shorter\"<br>• \"set severity to critical\"<br>• \"suggest improvements\"",
+                "I can modify your IC content. What would you like to change?<br>Try: \"expand the description\" or \"review this\"",
+                "Need help? Say \"help\" to see what I can do, or describe what you'd like to change."
+            ];
+            return responses[Math.floor(Math.random() * responses.length)];
+        }
+        
+        function loadLibrary() {
+            const resultsDiv = document.getElementById('library-results');
+            resultsDiv.innerHTML = globalICLibrary.map(item => `
+                <div class="p-3 bg-gray-50 rounded-lg border border-gray-200 hover:bg-gray-100 cursor-pointer" onclick="importIC('${item.id}')">
+                    <div class="flex items-center justify-between mb-1">
+                        <span class="font-medium text-gray-800 text-sm">${item.name}</span>
+                        <span class="text-xs px-2 py-0.5 rounded ${item.type === 'signature' ? 'bg-orange-100 text-orange-700' : item.type === 'remediation' ? 'bg-green-100 text-green-700' : 'bg-purple-100 text-purple-700'}">${item.type}</span>
+                    </div>
+                    <p class="text-xs text-gray-500 mb-2">${item.description}</p>
+                    <div class="flex items-center justify-between">
+                        <span class="text-xs text-gray-400">${item.tenant}</span>
+                        ${item.severity ? `<span class="text-xs px-2 py-0.5 bg-red-100 text-red-700 rounded">${item.severity}</span>` : ''}
+                        ${item.steps ? `<span class="text-xs text-gray-500">${item.steps} steps</span>` : ''}
+                    </div>
+                </div>
+            `).join('');
+        }
+        
+        function searchLibrary(query) {
+            const filtered = globalICLibrary.filter(item => 
+                item.name.toLowerCase().includes(query.toLowerCase()) ||
+                item.description.toLowerCase().includes(query.toLowerCase()) ||
+                (item.tags && item.tags.some(t => t.toLowerCase().includes(query.toLowerCase())))
+            );
+            
+            const resultsDiv = document.getElementById('library-results');
+            if (filtered.length === 0) {
+                resultsDiv.innerHTML = '<p class="text-sm text-gray-500 text-center py-4">No matching ICs found</p>';
+                return;
+            }
+            
+            resultsDiv.innerHTML = filtered.map(item => `
+                <div class="p-3 bg-gray-50 rounded-lg border border-gray-200 hover:bg-gray-100 cursor-pointer" onclick="importIC('${item.id}')">
+                    <div class="flex items-center justify-between mb-1">
+                        <span class="font-medium text-gray-800 text-sm">${item.name}</span>
+                        <span class="text-xs px-2 py-0.5 rounded ${item.type === 'signature' ? 'bg-orange-100 text-orange-700' : item.type === 'remediation' ? 'bg-green-100 text-green-700' : 'bg-purple-100 text-purple-700'}">${item.type}</span>
+                    </div>
+                    <p class="text-xs text-gray-500 mb-2">${item.description}</p>
+                    <div class="flex items-center justify-between">
+                        <span class="text-xs text-gray-400">${item.tenant}</span>
+                        ${item.severity ? `<span class="text-xs px-2 py-0.5 bg-red-100 text-red-700 rounded">${item.severity}</span>` : ''}
+                    </div>
+                </div>
+            `).join('');
+        }
+        
+        function importIC(id) {
+            const item = globalICLibrary.find(i => i.id === id);
+            if (!item) return;
+            
+            if (confirm(`Import "${item.name}" to your tenant?\n\nThis will create a copy that you can customize.`)) {
+                // Navigate to appropriate form with pre-filled data
+                if (item.type === 'signature') {
+                    // Store in sessionStorage for the form to pick up
+                    sessionStorage.setItem('importedIC', JSON.stringify({
+                        name: item.name + '_COPY',
+                        severity: item.severity,
+                        description: item.description,
+                        component: 'OTHER'
+                    }));
+                    window.location.href = '/signatures/new';
+                } else if (item.type === 'remediation') {
+                    sessionStorage.setItem('importedIC', JSON.stringify({
+                        name: item.name,
+                        description: item.description
+                    }));
+                    window.location.href = '/remediation/new';
+                } else {
+                    alert('Import for this IC type coming soon!');
+                }
+            }
+        }
+    </script>
+    
+    {% block scripts %}{% endblock %}
+</body>
+</html>

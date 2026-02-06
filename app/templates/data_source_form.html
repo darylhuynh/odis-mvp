@@ -1,0 +1,251 @@
+{% extends "base.html" %}
+
+{% block title %}{% if mode == 'edit' %}Edit{% else %}Add{% endif %} Data Source - ODIS{% endblock %}
+
+{% block content %}
+<div class="max-w-3xl mx-auto space-y-6">
+    <!-- Header -->
+    <div class="flex items-center space-x-4">
+        <a href="/data-sources" class="text-gray-500 hover:text-gray-700">
+            <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18"/>
+            </svg>
+        </a>
+        <div>
+            <h1 class="text-2xl font-bold text-gray-800">{% if mode == 'edit' %}Edit{% else %}Add{% endif %} Data Source</h1>
+            <p class="text-gray-500">Configure connection to operational data source</p>
+        </div>
+    </div>
+    
+    <!-- Form -->
+    <form id="source-form" class="space-y-6">
+        <!-- Basic Info -->
+        <div class="bg-white rounded-xl shadow-sm p-6 border border-gray-100 space-y-4">
+            <h2 class="text-lg font-semibold text-gray-800">Basic Information</h2>
+            
+            <div>
+                <label class="block text-sm font-medium text-gray-700 mb-1">Source Name *</label>
+                <input type="text" id="name" name="name" required placeholder="e.g., core-router-01" 
+                    class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-cisco-blue focus:border-transparent">
+            </div>
+            
+            <div>
+                <label class="block text-sm font-medium text-gray-700 mb-1">Description</label>
+                <textarea id="description" name="description" rows="2" placeholder="Optional description..."
+                    class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-cisco-blue focus:border-transparent"></textarea>
+            </div>
+            
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Source Type *</label>
+                    <select id="source_type" name="source_type" required class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-cisco-blue focus:border-transparent" onchange="updateProtocolOptions()">
+                        <option value="device">Device</option>
+                        <option value="api">API Endpoint</option>
+                        <option value="collector">Collector</option>
+                        <option value="streaming">Streaming Source</option>
+                        <option value="file">File Storage</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Protocol / Format *</label>
+                    <select id="protocol" name="protocol" required class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-cisco-blue focus:border-transparent">
+                        <option value="ssh">SSH</option>
+                        <option value="netconf">NETCONF</option>
+                        <option value="gnmi">gNMI</option>
+                        <option value="snmp">SNMP</option>
+                        <option value="rest">REST API</option>
+                        <option value="grpc">gRPC</option>
+                        <option value="kafka">Kafka</option>
+                        <option value="csv">CSV File</option>
+                        <option value="xlsx">Excel (XLSX)</option>
+                        <option value="pdf">PDF Document</option>
+                        <option value="docx">Word Document (DOCX)</option>
+                        <option value="json_file">JSON File</option>
+                        <option value="xml_file">XML File</option>
+                    </select>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Connection -->
+        <div class="bg-white rounded-xl shadow-sm p-6 border border-gray-100 space-y-4">
+            <h2 class="text-lg font-semibold text-gray-800">Connection Settings</h2>
+            
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                <div class="md:col-span-2">
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Host / IP Address</label>
+                    <input type="text" id="host" name="host" placeholder="e.g., 192.168.1.1 or hostname.example.com" 
+                        class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-cisco-blue focus:border-transparent">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Port</label>
+                    <input type="number" id="port" name="port" placeholder="e.g., 22, 830, 57400" 
+                        class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-cisco-blue focus:border-transparent">
+                </div>
+            </div>
+            
+            <div>
+                <label class="block text-sm font-medium text-gray-700 mb-1">Credential Reference</label>
+                <input type="text" id="credential_id" name="credential_id" placeholder="Reference to credential in secure vault (e.g., vault://network/core-creds)" 
+                    class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-cisco-blue focus:border-transparent">
+                <p class="text-xs text-gray-500 mt-1">Credentials should be stored in a secure credential management system</p>
+            </div>
+        </div>
+        
+        <!-- Health Monitoring -->
+        <div class="bg-white rounded-xl shadow-sm p-6 border border-gray-100 space-y-4">
+            <h2 class="text-lg font-semibold text-gray-800">Health Monitoring</h2>
+            
+            <div class="flex items-center space-x-4">
+                <label class="flex items-center space-x-2">
+                    <input type="checkbox" id="health_check_enabled" name="health_check_enabled" checked class="rounded text-cisco-blue">
+                    <span class="text-sm text-gray-700">Enable health checks</span>
+                </label>
+            </div>
+            
+            <div>
+                <label class="block text-sm font-medium text-gray-700 mb-1">Health Check Interval (seconds)</label>
+                <input type="number" id="health_check_interval" name="health_check_interval" value="60" min="10" 
+                    class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-cisco-blue focus:border-transparent">
+            </div>
+        </div>
+        
+        <!-- Organization -->
+        <div class="bg-white rounded-xl shadow-sm p-6 border border-gray-100 space-y-4">
+            <h2 class="text-lg font-semibold text-gray-800">Organization</h2>
+            
+            <div>
+                <label class="block text-sm font-medium text-gray-700 mb-1">Device Group</label>
+                <input type="text" id="device_group" name="device_group" placeholder="e.g., core-routers, dc-west" 
+                    class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-cisco-blue focus:border-transparent">
+            </div>
+            
+            <div>
+                <label class="block text-sm font-medium text-gray-700 mb-1">Tags (comma separated)</label>
+                <input type="text" id="tags" name="tags" placeholder="e.g., production, tier-1, critical" 
+                    class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-cisco-blue focus:border-transparent">
+            </div>
+        </div>
+        
+        <!-- Actions -->
+        <div class="flex items-center justify-end space-x-4">
+            <a href="/data-sources" class="px-4 py-2 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50 transition-colors">Cancel</a>
+            <button type="submit" class="px-4 py-2 bg-cisco-blue text-white rounded-lg hover:bg-cisco-dark transition-colors">Save Source</button>
+        </div>
+    </form>
+</div>
+
+{% endblock %}
+
+{% block scripts %}
+<script>
+    const mode = "{{ mode }}";
+    const sourceId = {{ source_id if source_id else 'null' }};
+    
+    const protocolsByType = {
+        device: ['ssh', 'netconf', 'gnmi', 'snmp'],
+        api: ['rest', 'grpc'],
+        collector: ['grpc', 'rest', 'snmp'],
+        streaming: ['kafka', 'grpc', 'gnmi'],
+        file: ['csv', 'xlsx', 'pdf', 'docx', 'json_file', 'xml_file']
+    };
+    
+    const protocolLabels = {
+        ssh: 'SSH', netconf: 'NETCONF', gnmi: 'gNMI', snmp: 'SNMP',
+        rest: 'REST API', grpc: 'gRPC', kafka: 'Kafka',
+        csv: 'CSV File', xlsx: 'Excel (XLSX)', pdf: 'PDF Document',
+        docx: 'Word Document', json_file: 'JSON File', xml_file: 'XML File'
+    };
+    
+    function updateProtocolOptions() {
+        const sourceType = document.getElementById('source_type').value;
+        const protocolSelect = document.getElementById('protocol');
+        const hostLabel = document.querySelector('label[for="host"]') || document.querySelector('[id="host"]').previousElementSibling;
+        
+        const protocols = protocolsByType[sourceType] || protocolsByType.device;
+        protocolSelect.innerHTML = protocols.map(p => 
+            `<option value="${p}">${protocolLabels[p] || p}</option>`
+        ).join('');
+        
+        // Update host field label for file sources
+        if (sourceType === 'file') {
+            hostLabel.textContent = 'File Path / URL';
+            document.getElementById('host').placeholder = 'e.g., /data/files/ or https://storage.example.com/path/';
+        } else {
+            hostLabel.textContent = 'Host / IP Address';
+            document.getElementById('host').placeholder = 'e.g., 192.168.1.1 or hostname.example.com';
+        }
+    }
+    
+    function getFormData() {
+        return {
+            name: document.getElementById('name').value,
+            description: document.getElementById('description').value || null,
+            source_type: document.getElementById('source_type').value,
+            protocol: document.getElementById('protocol').value,
+            host: document.getElementById('host').value || null,
+            port: parseInt(document.getElementById('port').value) || null,
+            credential_id: document.getElementById('credential_id').value || null,
+            health_check_enabled: document.getElementById('health_check_enabled').checked,
+            health_check_interval: parseInt(document.getElementById('health_check_interval').value) || 60,
+            device_group: document.getElementById('device_group').value || null,
+            tags: document.getElementById('tags').value.split(',').map(s => s.trim()).filter(s => s),
+            settings: {}
+        };
+    }
+    
+    async function saveSource() {
+        const data = getFormData();
+        
+        try {
+            let url = '/api/v1/data-sources/';
+            let method = 'POST';
+            
+            if (mode === 'edit' && sourceId) {
+                url = `/api/v1/data-sources/${sourceId}`;
+                method = 'PUT';
+            }
+            
+            const res = await fetch(url, {
+                method: method,
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(data)
+            });
+            
+            if (!res.ok) {
+                const error = await res.json();
+                throw new Error(error.detail || 'Failed to save source');
+            }
+            
+            window.location.href = '/data-sources';
+        } catch (e) {
+            alert('Error: ' + e.message);
+        }
+    }
+    
+    document.getElementById('source-form').addEventListener('submit', function(e) {
+        e.preventDefault();
+        saveSource();
+    });
+    
+    // Load existing data if editing
+    if (mode === 'edit' && sourceId) {
+        fetch(`/api/v1/data-sources/${sourceId}`)
+            .then(res => res.json())
+            .then(data => {
+                document.getElementById('name').value = data.name;
+                document.getElementById('description').value = data.description || '';
+                document.getElementById('source_type').value = data.source_type;
+                document.getElementById('protocol').value = data.protocol;
+                document.getElementById('host').value = data.host || '';
+                document.getElementById('port').value = data.port || '';
+                document.getElementById('credential_id').value = data.credential_id || '';
+                document.getElementById('health_check_enabled').checked = data.health_check_enabled;
+                document.getElementById('health_check_interval').value = data.health_check_interval;
+                document.getElementById('device_group').value = data.device_group || '';
+                document.getElementById('tags').value = (data.tags || []).join(', ');
+            })
+            .catch(e => console.error('Error loading source:', e));
+    }
+</script>
+{% endblock %}

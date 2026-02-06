@@ -1,0 +1,796 @@
+{% extends "base.html" %}
+
+{% block title %}ODIS - API Server{% endblock %}
+
+{% block head %}
+<style>
+    .config-card {
+        transition: all 0.2s ease;
+    }
+    .config-card:hover {
+        transform: translateY(-1px);
+        box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+    }
+    .method-badge {
+        font-family: 'Monaco', 'Menlo', monospace;
+        font-size: 0.75rem;
+        font-weight: 600;
+    }
+    .code-block {
+        font-family: 'Monaco', 'Menlo', 'Consolas', monospace;
+        font-size: 0.85rem;
+    }
+    .tab-btn.active {
+        border-bottom: 2px solid #049FD9;
+        color: #049FD9;
+    }
+    .tab-content {
+        display: none;
+    }
+    .tab-content.active {
+        display: block;
+    }
+    .toggle-switch {
+        transition: background-color 0.2s;
+    }
+    .toggle-switch.active {
+        background-color: #049FD9;
+    }
+    .toggle-knob {
+        transition: transform 0.2s;
+    }
+    .toggle-switch.active .toggle-knob {
+        transform: translateX(20px);
+    }
+    .auth-option {
+        transition: all 0.2s;
+    }
+    .auth-option.selected {
+        border-color: #049FD9;
+        background-color: rgba(4, 159, 217, 0.05);
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="space-y-6">
+    <!-- Header -->
+    <div class="bg-gradient-to-r from-emerald-600 via-teal-600 to-cisco-blue rounded-xl p-6 text-white">
+        <div class="flex items-center justify-between">
+            <div class="flex items-center space-x-4">
+                <div class="w-14 h-14 bg-white/20 rounded-xl flex items-center justify-center backdrop-blur">
+                    <svg class="w-8 h-8 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 12h14M5 12a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v4a2 2 0 01-2 2M5 12a2 2 0 00-2 2v4a2 2 0 002 2h14a2 2 0 002-2v-4a2 2 0 00-2-2m-2-4h.01M17 16h.01"/>
+                    </svg>
+                </div>
+                <div>
+                    <h1 class="text-2xl font-bold">API Server Configuration</h1>
+                    <p class="text-white/80">Configure authentication, tenants, and API access</p>
+                </div>
+            </div>
+            <div class="flex items-center space-x-3">
+                <div class="flex items-center space-x-2 bg-white/20 px-4 py-2 rounded-full">
+                    <div class="w-2 h-2 bg-green-400 rounded-full animate-pulse"></div>
+                    <span class="text-sm">Server Online</span>
+                </div>
+                <span class="px-4 py-2 bg-white/20 rounded-full text-sm">v{{ version }}</span>
+                <a href="/docs" target="_blank" class="px-4 py-2 bg-white text-teal-600 font-medium rounded-lg hover:bg-gray-100 transition-colors flex items-center space-x-2">
+                    <span>Swagger UI</span>
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"/>
+                    </svg>
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <!-- Quick Stats -->
+    <div class="grid grid-cols-4 gap-4">
+        <div class="bg-white rounded-xl p-4 shadow-sm border border-gray-100">
+            <div class="flex items-center justify-between">
+                <div>
+                    <p class="text-gray-500 text-sm">Active Tenants</p>
+                    <p class="text-2xl font-bold text-gray-800" id="active-tenants">4</p>
+                </div>
+                <div class="w-10 h-10 bg-blue-100 rounded-lg flex items-center justify-center">
+                    <svg class="w-5 h-5 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"/>
+                    </svg>
+                </div>
+            </div>
+        </div>
+        <div class="bg-white rounded-xl p-4 shadow-sm border border-gray-100">
+            <div class="flex items-center justify-between">
+                <div>
+                    <p class="text-gray-500 text-sm">API Keys Issued</p>
+                    <p class="text-2xl font-bold text-gray-800" id="api-keys">12</p>
+                </div>
+                <div class="w-10 h-10 bg-green-100 rounded-lg flex items-center justify-center">
+                    <svg class="w-5 h-5 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 7a2 2 0 012 2m4 0a6 6 0 01-7.743 5.743L11 17H9v2H7v2H4a1 1 0 01-1-1v-2.586a1 1 0 01.293-.707l5.964-5.964A6 6 0 1121 9z"/>
+                    </svg>
+                </div>
+            </div>
+        </div>
+        <div class="bg-white rounded-xl p-4 shadow-sm border border-gray-100">
+            <div class="flex items-center justify-between">
+                <div>
+                    <p class="text-gray-500 text-sm">Active Users</p>
+                    <p class="text-2xl font-bold text-gray-800" id="active-users">28</p>
+                </div>
+                <div class="w-10 h-10 bg-purple-100 rounded-lg flex items-center justify-center">
+                    <svg class="w-5 h-5 text-purple-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z"/>
+                    </svg>
+                </div>
+            </div>
+        </div>
+        <div class="bg-white rounded-xl p-4 shadow-sm border border-gray-100">
+            <div class="flex items-center justify-between">
+                <div>
+                    <p class="text-gray-500 text-sm">Requests (24h)</p>
+                    <p class="text-2xl font-bold text-gray-800" id="requests-24h">15.2K</p>
+                </div>
+                <div class="w-10 h-10 bg-yellow-100 rounded-lg flex items-center justify-center">
+                    <svg class="w-5 h-5 text-yellow-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"/>
+                    </svg>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="grid grid-cols-2 gap-6">
+        <!-- Authentication Configuration -->
+        <div class="bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden">
+            <div class="bg-gray-50 px-6 py-4 border-b border-gray-100">
+                <div class="flex items-center justify-between">
+                    <h2 class="text-lg font-semibold text-gray-800">Authentication Configuration</h2>
+                    <span class="px-3 py-1 bg-green-100 text-green-700 text-xs font-medium rounded-full">Active</span>
+                </div>
+            </div>
+            <div class="p-6 space-y-5">
+                <!-- Authentication Mode Selection -->
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-3">Authentication Mode</label>
+                    <div class="grid grid-cols-2 gap-3">
+                        <div onclick="selectAuthMode('token')" id="auth-token" class="auth-option selected cursor-pointer border-2 border-gray-200 rounded-xl p-4">
+                            <div class="flex items-center space-x-3 mb-2">
+                                <div class="w-10 h-10 bg-blue-100 rounded-lg flex items-center justify-center">
+                                    <svg class="w-5 h-5 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 7a2 2 0 012 2m4 0a6 6 0 01-7.743 5.743L11 17H9v2H7v2H4a1 1 0 01-1-1v-2.586a1 1 0 01.293-.707l5.964-5.964A6 6 0 1121 9z"/>
+                                    </svg>
+                                </div>
+                                <div>
+                                    <h4 class="font-medium text-gray-800">Token-Based</h4>
+                                    <p class="text-xs text-gray-500">API Keys & Bearer Tokens</p>
+                                </div>
+                            </div>
+                        </div>
+                        <div onclick="selectAuthMode('user')" id="auth-user" class="auth-option cursor-pointer border-2 border-gray-200 rounded-xl p-4">
+                            <div class="flex items-center space-x-3 mb-2">
+                                <div class="w-10 h-10 bg-purple-100 rounded-lg flex items-center justify-center">
+                                    <svg class="w-5 h-5 text-purple-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"/>
+                                    </svg>
+                                </div>
+                                <div>
+                                    <h4 class="font-medium text-gray-800">User-Based</h4>
+                                    <p class="text-xs text-gray-500">Username & Password</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Token Configuration (shown when token mode selected) -->
+                <div id="token-config" class="space-y-4">
+                    <div class="flex items-center justify-between py-3 border-t border-gray-100">
+                        <div>
+                            <p class="font-medium text-gray-800">Require API Key</p>
+                            <p class="text-sm text-gray-500">All API requests must include valid key</p>
+                        </div>
+                        <button onclick="toggleSwitch(this)" class="toggle-switch active w-12 h-7 bg-gray-300 rounded-full p-1 cursor-pointer">
+                            <div class="toggle-knob w-5 h-5 bg-white rounded-full shadow-md"></div>
+                        </button>
+                    </div>
+                    
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">Token Type</label>
+                        <select id="token-type" class="w-full px-4 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-cisco-blue focus:border-transparent">
+                            <option value="bearer">Bearer Token</option>
+                            <option value="api-key">API Key (X-API-Key header)</option>
+                            <option value="jwt">JWT Token</option>
+                        </select>
+                    </div>
+                    
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">Token Expiration</label>
+                        <select id="token-expiration" class="w-full px-4 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-cisco-blue focus:border-transparent">
+                            <option value="never">Never expires</option>
+                            <option value="24h">24 hours</option>
+                            <option value="7d">7 days</option>
+                            <option value="30d" selected>30 days</option>
+                            <option value="90d">90 days</option>
+                            <option value="1y">1 year</option>
+                        </select>
+                    </div>
+                </div>
+
+                <!-- User Configuration (hidden by default) -->
+                <div id="user-config" class="space-y-4 hidden">
+                    <div class="flex items-center justify-between py-3 border-t border-gray-100">
+                        <div>
+                            <p class="font-medium text-gray-800">Enable SSO</p>
+                            <p class="text-sm text-gray-500">Single Sign-On via SAML/OAuth</p>
+                        </div>
+                        <button onclick="toggleSwitch(this)" class="toggle-switch w-12 h-7 bg-gray-300 rounded-full p-1 cursor-pointer">
+                            <div class="toggle-knob w-5 h-5 bg-white rounded-full shadow-md"></div>
+                        </button>
+                    </div>
+                    
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">Password Policy</label>
+                        <select id="password-policy" class="w-full px-4 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-cisco-blue focus:border-transparent">
+                            <option value="standard">Standard (8+ chars)</option>
+                            <option value="strong" selected>Strong (12+ chars, mixed)</option>
+                            <option value="enterprise">Enterprise (14+ chars, complexity)</option>
+                        </select>
+                    </div>
+                    
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">Session Duration</label>
+                        <select id="session-duration" class="w-full px-4 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-cisco-blue focus:border-transparent">
+                            <option value="1h">1 hour</option>
+                            <option value="8h" selected>8 hours</option>
+                            <option value="24h">24 hours</option>
+                            <option value="7d">7 days</option>
+                        </select>
+                    </div>
+                    
+                    <div class="flex items-center justify-between py-3 border-t border-gray-100">
+                        <div>
+                            <p class="font-medium text-gray-800">Two-Factor Authentication</p>
+                            <p class="text-sm text-gray-500">Require 2FA for all users</p>
+                        </div>
+                        <button onclick="toggleSwitch(this)" class="toggle-switch w-12 h-7 bg-gray-300 rounded-full p-1 cursor-pointer">
+                            <div class="toggle-knob w-5 h-5 bg-white rounded-full shadow-md"></div>
+                        </button>
+                    </div>
+                </div>
+
+                <div class="pt-4">
+                    <button onclick="saveAuthConfig()" class="w-full px-4 py-2 bg-cisco-blue text-white font-medium rounded-lg hover:bg-opacity-90 transition-colors">
+                        Save Authentication Settings
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Tenant Configuration -->
+        <div class="bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden">
+            <div class="bg-gray-50 px-6 py-4 border-b border-gray-100">
+                <div class="flex items-center justify-between">
+                    <h2 class="text-lg font-semibold text-gray-800">Tenant API Configuration</h2>
+                    <button onclick="openAddTenantModal()" class="px-3 py-1.5 bg-cisco-blue text-white text-sm font-medium rounded-lg hover:bg-opacity-90 transition-colors">
+                        + Add Tenant
+                    </button>
+                </div>
+            </div>
+            <div class="divide-y divide-gray-100 max-h-96 overflow-y-auto">
+                <!-- Default Tenant -->
+                <div class="p-4 hover:bg-gray-50 transition-colors">
+                    <div class="flex items-center justify-between">
+                        <div class="flex items-center space-x-3">
+                            <div class="w-10 h-10 bg-gradient-to-br from-cisco-blue to-purple-500 rounded-lg flex items-center justify-center">
+                                <span class="text-white font-bold text-sm">D</span>
+                            </div>
+                            <div>
+                                <p class="font-medium text-gray-800">Default Tenant</p>
+                                <p class="text-sm text-gray-500">tenant_default</p>
+                            </div>
+                        </div>
+                        <div class="flex items-center space-x-2">
+                            <span class="px-2 py-1 bg-green-100 text-green-700 text-xs rounded-full">Active</span>
+                            <button onclick="configureTenant('default')" class="text-cisco-blue hover:text-cisco-dark">
+                                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/>
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/>
+                                </svg>
+                            </button>
+                        </div>
+                    </div>
+                    <div class="mt-3 grid grid-cols-3 gap-2 text-xs">
+                        <div class="bg-gray-100 rounded px-2 py-1">
+                            <span class="text-gray-500">API Keys:</span> <span class="font-medium">5</span>
+                        </div>
+                        <div class="bg-gray-100 rounded px-2 py-1">
+                            <span class="text-gray-500">Users:</span> <span class="font-medium">12</span>
+                        </div>
+                        <div class="bg-gray-100 rounded px-2 py-1">
+                            <span class="text-gray-500">Requests:</span> <span class="font-medium">8.2K</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Cisco CX Tenant -->
+                <div class="p-4 hover:bg-gray-50 transition-colors">
+                    <div class="flex items-center justify-between">
+                        <div class="flex items-center space-x-3">
+                            <div class="w-10 h-10 bg-gradient-to-br from-green-500 to-teal-500 rounded-lg flex items-center justify-center">
+                                <span class="text-white font-bold text-sm">CX</span>
+                            </div>
+                            <div>
+                                <p class="font-medium text-gray-800">Cisco CX</p>
+                                <p class="text-sm text-gray-500">tenant_cisco_cx</p>
+                            </div>
+                        </div>
+                        <div class="flex items-center space-x-2">
+                            <span class="px-2 py-1 bg-green-100 text-green-700 text-xs rounded-full">Active</span>
+                            <button onclick="configureTenant('cisco_cx')" class="text-cisco-blue hover:text-cisco-dark">
+                                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/>
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/>
+                                </svg>
+                            </button>
+                        </div>
+                    </div>
+                    <div class="mt-3 grid grid-cols-3 gap-2 text-xs">
+                        <div class="bg-gray-100 rounded px-2 py-1">
+                            <span class="text-gray-500">API Keys:</span> <span class="font-medium">3</span>
+                        </div>
+                        <div class="bg-gray-100 rounded px-2 py-1">
+                            <span class="text-gray-500">Users:</span> <span class="font-medium">8</span>
+                        </div>
+                        <div class="bg-gray-100 rounded px-2 py-1">
+                            <span class="text-gray-500">Requests:</span> <span class="font-medium">4.1K</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Enterprise Tenant -->
+                <div class="p-4 hover:bg-gray-50 transition-colors">
+                    <div class="flex items-center justify-between">
+                        <div class="flex items-center space-x-3">
+                            <div class="w-10 h-10 bg-gradient-to-br from-orange-500 to-red-500 rounded-lg flex items-center justify-center">
+                                <span class="text-white font-bold text-sm">E</span>
+                            </div>
+                            <div>
+                                <p class="font-medium text-gray-800">Enterprise</p>
+                                <p class="text-sm text-gray-500">tenant_enterprise</p>
+                            </div>
+                        </div>
+                        <div class="flex items-center space-x-2">
+                            <span class="px-2 py-1 bg-green-100 text-green-700 text-xs rounded-full">Active</span>
+                            <button onclick="configureTenant('enterprise')" class="text-cisco-blue hover:text-cisco-dark">
+                                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/>
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/>
+                                </svg>
+                            </button>
+                        </div>
+                    </div>
+                    <div class="mt-3 grid grid-cols-3 gap-2 text-xs">
+                        <div class="bg-gray-100 rounded px-2 py-1">
+                            <span class="text-gray-500">API Keys:</span> <span class="font-medium">2</span>
+                        </div>
+                        <div class="bg-gray-100 rounded px-2 py-1">
+                            <span class="text-gray-500">Users:</span> <span class="font-medium">5</span>
+                        </div>
+                        <div class="bg-gray-100 rounded px-2 py-1">
+                            <span class="text-gray-500">Requests:</span> <span class="font-medium">2.3K</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Partner Tenant -->
+                <div class="p-4 hover:bg-gray-50 transition-colors">
+                    <div class="flex items-center justify-between">
+                        <div class="flex items-center space-x-3">
+                            <div class="w-10 h-10 bg-gradient-to-br from-indigo-500 to-purple-500 rounded-lg flex items-center justify-center">
+                                <span class="text-white font-bold text-sm">P</span>
+                            </div>
+                            <div>
+                                <p class="font-medium text-gray-800">Partner Network</p>
+                                <p class="text-sm text-gray-500">tenant_partner</p>
+                            </div>
+                        </div>
+                        <div class="flex items-center space-x-2">
+                            <span class="px-2 py-1 bg-yellow-100 text-yellow-700 text-xs rounded-full">Limited</span>
+                            <button onclick="configureTenant('partner')" class="text-cisco-blue hover:text-cisco-dark">
+                                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/>
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/>
+                                </svg>
+                            </button>
+                        </div>
+                    </div>
+                    <div class="mt-3 grid grid-cols-3 gap-2 text-xs">
+                        <div class="bg-gray-100 rounded px-2 py-1">
+                            <span class="text-gray-500">API Keys:</span> <span class="font-medium">2</span>
+                        </div>
+                        <div class="bg-gray-100 rounded px-2 py-1">
+                            <span class="text-gray-500">Users:</span> <span class="font-medium">3</span>
+                        </div>
+                        <div class="bg-gray-100 rounded px-2 py-1">
+                            <span class="text-gray-500">Requests:</span> <span class="font-medium">0.6K</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Tenant-Specific API Access -->
+    <div class="bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden">
+        <div class="bg-gray-50 px-6 py-4 border-b border-gray-100">
+            <h2 class="text-lg font-semibold text-gray-800">Tenant-Specific API Access</h2>
+        </div>
+        <div class="p-6">
+            <div class="bg-blue-50 border border-blue-200 rounded-xl p-4 mb-6">
+                <div class="flex items-start space-x-3">
+                    <svg class="w-5 h-5 text-blue-600 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                    </svg>
+                    <div>
+                        <h4 class="font-medium text-blue-800">Multi-Tenant API Architecture</h4>
+                        <p class="text-sm text-blue-700 mt-1">All API endpoints are tenant-scoped. Include the tenant ID in the header or use tenant-specific API keys for automatic tenant routing.</p>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="grid grid-cols-2 gap-6">
+                <!-- API URL Pattern -->
+                <div class="border border-gray-200 rounded-xl p-5">
+                    <h4 class="font-medium text-gray-800 mb-3">Tenant API URL Pattern</h4>
+                    <div class="bg-gray-900 rounded-lg p-4 text-sm">
+                        <code class="text-gray-100">
+                            <span class="text-gray-500"># Base URL with Tenant Header</span><br>
+                            <span class="text-green-400">GET</span> <span class="text-cyan-400">http://localhost:8000/api/v1/signatures</span><br>
+                            <span class="text-yellow-400">X-Tenant-ID:</span> <span class="text-purple-400">tenant_cisco_cx</span><br><br>
+                            
+                            <span class="text-gray-500"># Or use tenant-scoped API key</span><br>
+                            <span class="text-green-400">GET</span> <span class="text-cyan-400">http://localhost:8000/api/v1/signatures</span><br>
+                            <span class="text-yellow-400">Authorization:</span> <span class="text-purple-400">Bearer tenant_key_xxx</span>
+                        </code>
+                    </div>
+                </div>
+                
+                <!-- Tenant Isolation -->
+                <div class="border border-gray-200 rounded-xl p-5">
+                    <h4 class="font-medium text-gray-800 mb-3">Tenant Data Isolation</h4>
+                    <div class="space-y-3">
+                        <div class="flex items-center space-x-3">
+                            <div class="w-8 h-8 bg-green-100 rounded-lg flex items-center justify-center">
+                                <svg class="w-4 h-4 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/>
+                                </svg>
+                            </div>
+                            <p class="text-sm text-gray-700">Each tenant has isolated fault signatures</p>
+                        </div>
+                        <div class="flex items-center space-x-3">
+                            <div class="w-8 h-8 bg-green-100 rounded-lg flex items-center justify-center">
+                                <svg class="w-4 h-4 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/>
+                                </svg>
+                            </div>
+                            <p class="text-sm text-gray-700">Separate remediation guides per tenant</p>
+                        </div>
+                        <div class="flex items-center space-x-3">
+                            <div class="w-8 h-8 bg-green-100 rounded-lg flex items-center justify-center">
+                                <svg class="w-4 h-4 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/>
+                                </svg>
+                            </div>
+                            <p class="text-sm text-gray-700">Tenant-specific health rules & playbooks</p>
+                        </div>
+                        <div class="flex items-center space-x-3">
+                            <div class="w-8 h-8 bg-green-100 rounded-lg flex items-center justify-center">
+                                <svg class="w-4 h-4 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/>
+                                </svg>
+                            </div>
+                            <p class="text-sm text-gray-700">Cross-tenant sharing via Global IC Library</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- API Endpoints Reference -->
+    <div class="bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden">
+        <div class="bg-gray-50 px-6 py-4 border-b border-gray-100">
+            <div class="flex items-center justify-between">
+                <h2 class="text-lg font-semibold text-gray-800">API Endpoints Reference</h2>
+                <div class="flex items-center space-x-3">
+                    <a href="/openapi.json" target="_blank" class="text-sm text-cisco-blue hover:underline">OpenAPI Spec</a>
+                    <span class="text-gray-300">|</span>
+                    <a href="/docs" target="_blank" class="text-sm text-cisco-blue hover:underline">Swagger UI</a>
+                </div>
+            </div>
+        </div>
+        <div class="divide-y divide-gray-100" id="endpoints-list">
+            <!-- Fault Signatures -->
+            <div class="p-4 hover:bg-gray-50 transition-colors">
+                <div class="flex items-center justify-between">
+                    <div class="flex items-center space-x-4">
+                        <span class="method-badge px-2 py-1 bg-green-100 text-green-700 rounded">GET</span>
+                        <code class="text-gray-800">/api/v1/signatures</code>
+                        <span class="px-2 py-0.5 bg-blue-100 text-blue-700 text-xs rounded">tenant-scoped</span>
+                    </div>
+                    <span class="text-sm text-gray-500">List fault signatures for tenant</span>
+                </div>
+            </div>
+            <div class="p-4 hover:bg-gray-50 transition-colors">
+                <div class="flex items-center justify-between">
+                    <div class="flex items-center space-x-4">
+                        <span class="method-badge px-2 py-1 bg-blue-100 text-blue-700 rounded">POST</span>
+                        <code class="text-gray-800">/api/v1/signatures</code>
+                        <span class="px-2 py-0.5 bg-blue-100 text-blue-700 text-xs rounded">tenant-scoped</span>
+                    </div>
+                    <span class="text-sm text-gray-500">Create signature for tenant</span>
+                </div>
+            </div>
+            <div class="p-4 hover:bg-gray-50 transition-colors">
+                <div class="flex items-center justify-between">
+                    <div class="flex items-center space-x-4">
+                        <span class="method-badge px-2 py-1 bg-green-100 text-green-700 rounded">GET</span>
+                        <code class="text-gray-800">/api/v1/remediation</code>
+                        <span class="px-2 py-0.5 bg-blue-100 text-blue-700 text-xs rounded">tenant-scoped</span>
+                    </div>
+                    <span class="text-sm text-gray-500">List remediation guides for tenant</span>
+                </div>
+            </div>
+            <div class="p-4 hover:bg-gray-50 transition-colors">
+                <div class="flex items-center justify-between">
+                    <div class="flex items-center space-x-4">
+                        <span class="method-badge px-2 py-1 bg-green-100 text-green-700 rounded">GET</span>
+                        <code class="text-gray-800">/api/v1/health-rules</code>
+                        <span class="px-2 py-0.5 bg-blue-100 text-blue-700 text-xs rounded">tenant-scoped</span>
+                    </div>
+                    <span class="text-sm text-gray-500">List health rules for tenant</span>
+                </div>
+            </div>
+            <div class="p-4 hover:bg-gray-50 transition-colors">
+                <div class="flex items-center justify-between">
+                    <div class="flex items-center space-x-4">
+                        <span class="method-badge px-2 py-1 bg-blue-100 text-blue-700 rounded">POST</span>
+                        <code class="text-gray-800">/api/v1/chat/query</code>
+                        <span class="px-2 py-0.5 bg-blue-100 text-blue-700 text-xs rounded">tenant-scoped</span>
+                    </div>
+                    <span class="text-sm text-gray-500">Query tenant intelligence</span>
+                </div>
+            </div>
+            <div class="p-4 hover:bg-gray-50 transition-colors">
+                <div class="flex items-center justify-between">
+                    <div class="flex items-center space-x-4">
+                        <span class="method-badge px-2 py-1 bg-green-100 text-green-700 rounded">GET</span>
+                        <code class="text-gray-800">/api/v1/tenants</code>
+                        <span class="px-2 py-0.5 bg-yellow-100 text-yellow-700 text-xs rounded">admin-only</span>
+                    </div>
+                    <span class="text-sm text-gray-500">List all tenants (admin)</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Code Examples -->
+    <div class="bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden">
+        <div class="bg-gray-50 px-6 py-4 border-b border-gray-100">
+            <h2 class="text-lg font-semibold text-gray-800">Authentication Examples</h2>
+        </div>
+        <div class="p-6">
+            <div class="grid grid-cols-2 gap-6">
+                <div>
+                    <h4 class="font-medium text-gray-700 mb-3">Token-Based Authentication</h4>
+                    <pre class="bg-gray-900 text-gray-100 p-4 rounded-lg code-block text-sm overflow-x-auto"><code><span class="text-gray-500"># Using Bearer Token</span>
+curl -X GET "http://localhost:8000/api/v1/signatures" \
+  -H "Authorization: Bearer YOUR_API_TOKEN" \
+  -H "X-Tenant-ID: tenant_cisco_cx"
+
+<span class="text-gray-500"># Using API Key Header</span>
+curl -X GET "http://localhost:8000/api/v1/signatures" \
+  -H "X-API-Key: YOUR_API_KEY"</code></pre>
+                </div>
+                <div>
+                    <h4 class="font-medium text-gray-700 mb-3">User-Based Authentication</h4>
+                    <pre class="bg-gray-900 text-gray-100 p-4 rounded-lg code-block text-sm overflow-x-auto"><code><span class="text-gray-500"># Login to get session token</span>
+curl -X POST "http://localhost:8000/api/v1/auth/login" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "username": "user@cisco.com",
+    "password": "your_password"
+  }'
+
+<span class="text-gray-500"># Use session token</span>
+curl -X GET "http://localhost:8000/api/v1/signatures" \
+  -H "Authorization: Bearer SESSION_TOKEN"</code></pre>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Rate Limiting -->
+    <div class="bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden">
+        <div class="bg-gray-50 px-6 py-4 border-b border-gray-100">
+            <div class="flex items-center justify-between">
+                <h2 class="text-lg font-semibold text-gray-800">Rate Limiting by Tenant</h2>
+                <button onclick="configureRateLimits()" class="px-3 py-1.5 bg-gray-200 text-gray-700 text-sm font-medium rounded-lg hover:bg-gray-300 transition-colors">
+                    Configure Limits
+                </button>
+            </div>
+        </div>
+        <div class="p-6">
+            <div class="overflow-x-auto">
+                <table class="w-full">
+                    <thead>
+                        <tr class="border-b border-gray-200">
+                            <th class="text-left py-3 px-4 font-medium text-gray-600">Tenant</th>
+                            <th class="text-left py-3 px-4 font-medium text-gray-600">API Requests</th>
+                            <th class="text-left py-3 px-4 font-medium text-gray-600">Chat Queries</th>
+                            <th class="text-left py-3 px-4 font-medium text-gray-600">Bulk Ops</th>
+                            <th class="text-left py-3 px-4 font-medium text-gray-600">Status</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-gray-100">
+                        <tr>
+                            <td class="py-3 px-4 font-medium text-gray-800">Default Tenant</td>
+                            <td class="py-3 px-4 text-gray-600">1,000 / min</td>
+                            <td class="py-3 px-4 text-gray-600">100 / min</td>
+                            <td class="py-3 px-4 text-gray-600">50 / min</td>
+                            <td class="py-3 px-4"><span class="px-2 py-1 bg-green-100 text-green-700 text-xs rounded-full">Normal</span></td>
+                        </tr>
+                        <tr>
+                            <td class="py-3 px-4 font-medium text-gray-800">Cisco CX</td>
+                            <td class="py-3 px-4 text-gray-600">5,000 / min</td>
+                            <td class="py-3 px-4 text-gray-600">500 / min</td>
+                            <td class="py-3 px-4 text-gray-600">200 / min</td>
+                            <td class="py-3 px-4"><span class="px-2 py-1 bg-green-100 text-green-700 text-xs rounded-full">Premium</span></td>
+                        </tr>
+                        <tr>
+                            <td class="py-3 px-4 font-medium text-gray-800">Enterprise</td>
+                            <td class="py-3 px-4 text-gray-600">2,000 / min</td>
+                            <td class="py-3 px-4 text-gray-600">200 / min</td>
+                            <td class="py-3 px-4 text-gray-600">100 / min</td>
+                            <td class="py-3 px-4"><span class="px-2 py-1 bg-green-100 text-green-700 text-xs rounded-full">Normal</span></td>
+                        </tr>
+                        <tr>
+                            <td class="py-3 px-4 font-medium text-gray-800">Partner Network</td>
+                            <td class="py-3 px-4 text-gray-600">500 / min</td>
+                            <td class="py-3 px-4 text-gray-600">50 / min</td>
+                            <td class="py-3 px-4 text-gray-600">25 / min</td>
+                            <td class="py-3 px-4"><span class="px-2 py-1 bg-yellow-100 text-yellow-700 text-xs rounded-full">Limited</span></td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Add Tenant Modal -->
+<div id="add-tenant-modal" class="fixed inset-0 bg-black/50 flex items-center justify-center z-50 hidden">
+    <div class="bg-white rounded-xl shadow-2xl w-full max-w-lg mx-4">
+        <div class="px-6 py-4 border-b border-gray-100 flex items-center justify-between">
+            <h3 class="text-lg font-semibold text-gray-800">Add New Tenant</h3>
+            <button onclick="closeAddTenantModal()" class="text-gray-400 hover:text-gray-600">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
+                </svg>
+            </button>
+        </div>
+        <div class="p-6 space-y-4">
+            <div>
+                <label class="block text-sm font-medium text-gray-700 mb-2">Tenant Name</label>
+                <input type="text" id="new-tenant-name" placeholder="e.g., Acme Corporation" 
+                    class="w-full px-4 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-cisco-blue focus:border-transparent">
+            </div>
+            <div>
+                <label class="block text-sm font-medium text-gray-700 mb-2">Tenant ID</label>
+                <input type="text" id="new-tenant-id" placeholder="e.g., tenant_acme" 
+                    class="w-full px-4 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-cisco-blue focus:border-transparent">
+            </div>
+            <div>
+                <label class="block text-sm font-medium text-gray-700 mb-2">API Access Tier</label>
+                <select id="tenant-tier" class="w-full px-4 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-cisco-blue focus:border-transparent">
+                    <option value="standard">Standard (1,000 req/min)</option>
+                    <option value="professional">Professional (2,000 req/min)</option>
+                    <option value="enterprise">Enterprise (5,000 req/min)</option>
+                    <option value="unlimited">Unlimited</option>
+                </select>
+            </div>
+            <div>
+                <label class="block text-sm font-medium text-gray-700 mb-2">Authentication</label>
+                <div class="space-y-2">
+                    <label class="flex items-center space-x-2">
+                        <input type="checkbox" checked class="rounded text-cisco-blue focus:ring-cisco-blue">
+                        <span class="text-sm text-gray-700">Allow API Key access</span>
+                    </label>
+                    <label class="flex items-center space-x-2">
+                        <input type="checkbox" class="rounded text-cisco-blue focus:ring-cisco-blue">
+                        <span class="text-sm text-gray-700">Allow user login</span>
+                    </label>
+                    <label class="flex items-center space-x-2">
+                        <input type="checkbox" class="rounded text-cisco-blue focus:ring-cisco-blue">
+                        <span class="text-sm text-gray-700">Enable SSO</span>
+                    </label>
+                </div>
+            </div>
+        </div>
+        <div class="px-6 py-4 bg-gray-50 rounded-b-xl flex justify-end space-x-3">
+            <button onclick="closeAddTenantModal()" class="px-4 py-2 text-gray-600 hover:text-gray-800 font-medium transition-colors">
+                Cancel
+            </button>
+            <button onclick="createTenant()" class="px-4 py-2 bg-cisco-blue text-white font-medium rounded-lg hover:bg-opacity-90 transition-colors">
+                Create Tenant
+            </button>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    function selectAuthMode(mode) {
+        // Update visual selection
+        document.getElementById('auth-token').classList.remove('selected');
+        document.getElementById('auth-user').classList.remove('selected');
+        document.getElementById('auth-' + mode).classList.add('selected');
+        
+        // Show/hide config sections
+        if (mode === 'token') {
+            document.getElementById('token-config').classList.remove('hidden');
+            document.getElementById('user-config').classList.add('hidden');
+        } else {
+            document.getElementById('token-config').classList.add('hidden');
+            document.getElementById('user-config').classList.remove('hidden');
+        }
+    }
+    
+    function toggleSwitch(button) {
+        button.classList.toggle('active');
+    }
+    
+    function saveAuthConfig() {
+        showNotification('Authentication configuration saved successfully!');
+    }
+    
+    function openAddTenantModal() {
+        document.getElementById('add-tenant-modal').classList.remove('hidden');
+    }
+    
+    function closeAddTenantModal() {
+        document.getElementById('add-tenant-modal').classList.add('hidden');
+    }
+    
+    function createTenant() {
+        const name = document.getElementById('new-tenant-name').value;
+        if (!name) {
+            alert('Please enter a tenant name');
+            return;
+        }
+        closeAddTenantModal();
+        showNotification('Tenant "' + name + '" created successfully!');
+    }
+    
+    function configureTenant(tenantId) {
+        showNotification('Opening configuration for tenant: ' + tenantId);
+    }
+    
+    function configureRateLimits() {
+        showNotification('Rate limit configuration opened');
+    }
+    
+    function showNotification(message) {
+        const notification = document.createElement('div');
+        notification.className = 'fixed bottom-4 right-4 bg-gray-800 text-white px-6 py-3 rounded-lg shadow-lg z-50';
+        notification.textContent = message;
+        document.body.appendChild(notification);
+        
+        setTimeout(() => {
+            notification.remove();
+        }, 3000);
+    }
+</script>
+{% endblock %}

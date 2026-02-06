@@ -1,0 +1,112 @@
+# Sample Fault Signature - Fan Tray Thermal Fault
+# Based on ODIS PRD specification
+
+name: FAN_TRAY_THERMAL_FAULT
+id: 1000010
+version: "1.0.0"
+severity: CRITICAL
+
+description: |
+  A thermal or voltage fault has occurred on a fan tray module.
+  This fault is triggered when the system detects low voltage alarms
+  or invalid sensor read errors on fan tray components.
+
+product_ids:
+  - "8808-SYS"
+  - "8818-SYS"
+
+component: FAN
+
+tags:
+  - thermal
+  - voltage
+  - fan-tray
+  - hardware
+
+conditions:
+  - event:
+      id: 1
+      type: syslog
+      pattern: "PKT_INFRA-FM-2-FAULT_CRITICAL.*voltage alarm.*DECLARE.*\\d+/FT(\\d+).*Input"
+      parameters:
+        - name: fan_tray_id
+          source: "match.group(1)"
+          type: string
+          description: "Fan tray module number extracted from syslog message"
+      match_count: 1
+      match_period: 0
+      clear_event:
+        pattern: "PKT_INFRA-FM-2-FAULT_CRITICAL.*voltage alarm.*CLEAR.*\\d+/FT{{ fan_tray_id }}.*Input"
+        lookback_period: 1200
+
+remediation_guide:
+  overview: |
+    This guide provides step-by-step instructions to identify a faulty Fan Tray
+    triggered by voltage, current, or thermal events, validate the failure,
+    and process an RMA on Cisco 8000 Series running IOS XR.
+
+  steps:
+    - step: 1
+      name: "Check Fan Tray Environment Status"
+      description: |
+        Execute CLI commands to gather voltage, current, and power information
+        for the affected Fan Tray.
+      action: |
+        Run: show environment all location 0/FT<fan_tray_id>
+        Check for dash '-' values in Input_Vol, Input_Cur, or Power Used fields
+        A dash indicates sensor read failure and confirms hardware fault
+      expected_outcome: "Environment status is collected and reviewed"
+      cli_commands:
+        - "show environment all location 0/FT{{ fan_tray_id }}"
+
+    - step: 2
+      name: "Validate Voltage Readings"
+      description: |
+        Check if the Input Voltage is within the expected range.
+      action: |
+        Verify Input_Vol is between 47000mV and 57500mV
+        Values of 0 or exceeding 60000mV indicate a fault
+      expected_outcome: "Voltage readings validated"
+      cli_commands:
+        - "show environment voltage | begin 0/FT{{ fan_tray_id }}"
+
+    - step: 3
+      name: "Check Current Readings"
+      description: |
+        Verify the Input Current is non-zero.
+      action: |
+        Check Input_Cur value
+        A value of 0 indicates no power draw, confirming hardware failure
+      expected_outcome: "Current readings validated"
+      cli_commands:
+        - "show environment current | begin 0/FT{{ fan_tray_id }}"
+
+    - step: 4
+      name: "Review System Logs"
+      description: |
+        Check for related fault messages in the system logs.
+      action: |
+        Review recent syslog entries for fan tray related errors
+      expected_outcome: "Related log entries identified"
+      cli_commands:
+        - "show logging | include FT{{ fan_tray_id }}"
+
+    - step: 5
+      name: "Attempt Fan Tray Reseat (If Safe)"
+      description: |
+        If conditions allow, attempt to reseat the fan tray.
+      action: |
+        Power down if necessary and reseat the fan tray
+        Monitor for fault clearance after reseat
+      expected_outcome: "Fault status checked after reseat"
+      
+    - step: 6
+      name: "Process RMA (If Faulty)"
+      description: |
+        If the Fan Tray is confirmed faulty, initiate an RMA with Cisco TAC.
+      action: |
+        Open an RMA case with Cisco TAC
+        Provide the syslog messages and CLI output as evidence
+        Include the Fan Tray location and all collected diagnostic data
+      expected_outcome: "RMA is initiated for the faulty Fan Tray"
+      escalation_type: "rma"

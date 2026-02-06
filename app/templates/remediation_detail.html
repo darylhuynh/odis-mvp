@@ -1,0 +1,238 @@
+{% extends "base.html" %}
+
+{% block title %}Remediation Guide Details - ODIS{% endblock %}
+
+{% block content %}
+<div class="space-y-6" id="guide-container">
+    <!-- Loading State -->
+    <div id="loading" class="text-center py-12">
+        <div class="animate-spin rounded-full h-12 w-12 border-b-2 border-cisco-blue mx-auto"></div>
+        <p class="text-gray-500 mt-4">Loading remediation guide...</p>
+    </div>
+    
+    <!-- Content (hidden until loaded) -->
+    <div id="content" class="hidden space-y-6">
+        <!-- Header -->
+        <div class="flex items-center justify-between">
+            <div class="flex items-center space-x-4">
+                <a href="/remediation" class="text-gray-500 hover:text-gray-700">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18"/>
+                    </svg>
+                </a>
+                <div>
+                    <h1 class="text-2xl font-bold text-gray-800">Remediation Guide</h1>
+                    <p id="guide-signature" class="text-gray-500">For Fault Signature #...</p>
+                </div>
+            </div>
+            <div class="flex space-x-3">
+                <a id="edit-link" href="#" class="inline-flex items-center px-4 py-2 bg-cisco-blue text-white rounded-lg hover:bg-cisco-dark transition-colors">
+                    <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/>
+                    </svg>
+                    Edit
+                </a>
+            </div>
+        </div>
+        
+        <!-- Overview Card -->
+        <div class="bg-white rounded-xl shadow-sm border border-gray-100 p-6">
+            <h3 class="text-sm font-medium text-gray-500 mb-2">Overview</h3>
+            <p id="guide-overview" class="text-gray-700"></p>
+        </div>
+        
+        <!-- Steps -->
+        <div class="space-y-4" id="steps-container">
+            <!-- Steps will be inserted here -->
+        </div>
+        
+        <!-- Metadata Card -->
+        <div class="bg-white rounded-xl shadow-sm border border-gray-100 p-6">
+            <h3 class="text-sm font-medium text-gray-500 mb-4">Metadata</h3>
+            <div class="grid grid-cols-2 md:grid-cols-4 gap-4 text-sm">
+                <div>
+                    <span class="text-gray-500">ID:</span>
+                    <span id="guide-id" class="ml-2 text-gray-900 font-mono"></span>
+                </div>
+                <div>
+                    <span class="text-gray-500">Version:</span>
+                    <span id="guide-version" class="ml-2 text-gray-900"></span>
+                </div>
+                <div>
+                    <span class="text-gray-500">Created:</span>
+                    <span id="guide-created" class="ml-2 text-gray-900"></span>
+                </div>
+                <div>
+                    <span class="text-gray-500">Updated:</span>
+                    <span id="guide-updated" class="ml-2 text-gray-900"></span>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+{% endblock %}
+
+{% block scripts %}
+<script>
+    const guideId = {{ guide_id }};
+    
+    async function loadGuide() {
+        try {
+            const res = await fetch(`/api/v1/remediation/${guideId}`);
+            if (!res.ok) throw new Error('Guide not found');
+            const guide = await res.json();
+            
+            // Update header
+            document.getElementById('guide-signature').textContent = `For Fault Signature #${guide.signature_id}`;
+            document.getElementById('edit-link').href = `/remediation/${guideId}/edit`;
+            
+            // Overview
+            document.getElementById('guide-overview').textContent = guide.overview;
+            
+            // Steps
+            const stepsEl = document.getElementById('steps-container');
+            stepsEl.innerHTML = (guide.steps || []).map(step => {
+                const hasCliCommands = step.cli_commands && step.cli_commands.length > 0;
+                const hasSampleOutput = step.sample_cli_output && (step.sample_cli_output.healthy || step.sample_cli_output.faulty);
+                const hasEscalation = step.escalation_type;
+                
+                let cliCommandsHtml = '';
+                if (hasCliCommands) {
+                    cliCommandsHtml = `
+                        <div class="mt-4">
+                            <h4 class="text-sm font-medium text-gray-600 mb-2">CLI Commands</h4>
+                            <div class="space-y-2">
+                                ${step.cli_commands.map(cmd => `
+                                    <div class="bg-gray-900 rounded-lg px-4 py-2">
+                                        <code class="text-cyan-400 text-sm font-mono">${cmd}</code>
+                                    </div>
+                                `).join('')}
+                            </div>
+                        </div>
+                    `;
+                }
+                
+                let sampleOutputHtml = '';
+                if (hasSampleOutput) {
+                    sampleOutputHtml = `
+                        <div class="mt-4">
+                            <h4 class="text-sm font-medium text-gray-600 mb-2">Sample CLI Output</h4>
+                            <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+                                ${step.sample_cli_output.healthy ? `
+                                    <div>
+                                        <div class="flex items-center mb-2">
+                                            <svg class="w-4 h-4 text-green-500 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                                            </svg>
+                                            <span class="text-sm font-medium text-green-700">Healthy Output</span>
+                                        </div>
+                                        <div class="bg-gray-900 rounded-lg p-4 overflow-x-auto max-h-64 overflow-y-auto">
+                                            <pre class="text-green-400 text-xs font-mono whitespace-pre">${escapeHtml(step.sample_cli_output.healthy)}</pre>
+                                        </div>
+                                    </div>
+                                ` : ''}
+                                ${step.sample_cli_output.faulty ? `
+                                    <div>
+                                        <div class="flex items-center mb-2">
+                                            <svg class="w-4 h-4 text-red-500 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                                            </svg>
+                                            <span class="text-sm font-medium text-red-700">Faulty Output</span>
+                                        </div>
+                                        <div class="bg-gray-900 rounded-lg p-4 overflow-x-auto max-h-64 overflow-y-auto">
+                                            <pre class="text-red-400 text-xs font-mono whitespace-pre">${escapeHtml(step.sample_cli_output.faulty)}</pre>
+                                        </div>
+                                    </div>
+                                ` : ''}
+                            </div>
+                        </div>
+                    `;
+                }
+                
+                const escalationColors = {
+                    'RMA': 'bg-red-100 border-red-200 text-red-800',
+                    'TAC': 'bg-orange-100 border-orange-200 text-orange-800',
+                    'maintenance': 'bg-yellow-100 border-yellow-200 text-yellow-800'
+                };
+                
+                let escalationHtml = '';
+                if (hasEscalation) {
+                    const colorClass = escalationColors[step.escalation_type] || 'bg-gray-100 border-gray-200 text-gray-800';
+                    escalationHtml = `
+                        <div class="mt-4 p-3 rounded-lg border ${colorClass}">
+                            <div class="flex items-center">
+                                <svg class="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/>
+                                </svg>
+                                <span class="font-medium">Escalation: ${step.escalation_type}</span>
+                            </div>
+                        </div>
+                    `;
+                }
+                
+                return `
+                    <div class="bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden">
+                        <div class="px-6 py-4 border-b border-gray-100 bg-gray-50 flex items-center justify-between">
+                            <div class="flex items-center space-x-3">
+                                <span class="w-8 h-8 bg-cisco-blue text-white rounded-full flex items-center justify-center font-medium">${step.step}</span>
+                                <h3 class="font-semibold text-gray-800">${step.name}</h3>
+                            </div>
+                            ${hasEscalation ? `<span class="px-2 py-1 text-xs font-medium rounded-full ${escalationColors[step.escalation_type] || 'bg-gray-100 text-gray-800'}">${step.escalation_type}</span>` : ''}
+                        </div>
+                        <div class="p-6">
+                            <div class="space-y-4">
+                                <div>
+                                    <h4 class="text-sm font-medium text-gray-500">Description</h4>
+                                    <p class="mt-1 text-gray-700">${step.description}</p>
+                                </div>
+                                <div>
+                                    <h4 class="text-sm font-medium text-gray-500">Action</h4>
+                                    <p class="mt-1 text-gray-700">${step.action}</p>
+                                </div>
+                                <div>
+                                    <h4 class="text-sm font-medium text-gray-500">Expected Outcome</h4>
+                                    <p class="mt-1 text-gray-700">${step.expected_outcome}</p>
+                                </div>
+                            </div>
+                            ${cliCommandsHtml}
+                            ${sampleOutputHtml}
+                            ${escalationHtml}
+                        </div>
+                    </div>
+                `;
+            }).join('') || '<p class="text-gray-500 text-center py-8">No steps defined</p>';
+            
+            // Metadata
+            document.getElementById('guide-id').textContent = guide.id;
+            document.getElementById('guide-version').textContent = guide.version;
+            document.getElementById('guide-created').textContent = new Date(guide.created_at).toLocaleDateString();
+            document.getElementById('guide-updated').textContent = new Date(guide.updated_at).toLocaleDateString();
+            
+            // Show content
+            document.getElementById('loading').classList.add('hidden');
+            document.getElementById('content').classList.remove('hidden');
+            
+        } catch (e) {
+            console.error('Error loading guide:', e);
+            document.getElementById('loading').innerHTML = `
+                <div class="text-center py-12">
+                    <svg class="w-16 h-16 text-red-400 mx-auto mb-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/>
+                    </svg>
+                    <p class="text-red-600 font-medium">Failed to load remediation guide</p>
+                    <a href="/remediation" class="text-cisco-blue hover:underline mt-2 inline-block">Back to list</a>
+                </div>
+            `;
+        }
+    }
+    
+    function escapeHtml(text) {
+        const div = document.createElement('div');
+        div.textContent = text;
+        return div.innerHTML;
+    }
+    
+    loadGuide();
+</script>
+{% endblock %}

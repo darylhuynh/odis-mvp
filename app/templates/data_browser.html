@@ -1,0 +1,450 @@
+{% extends "base.html" %}
+
+{% block title %}Data Browser - ODIS{% endblock %}
+
+{% block content %}
+<div class="space-y-6">
+    <!-- Header -->
+    <div class="flex items-center justify-between">
+        <div>
+            <h1 class="text-2xl font-bold text-gray-800">Data Browser</h1>
+            <p class="text-gray-500">Browse operational data from connected sources</p>
+        </div>
+        <div class="flex space-x-3">
+            <button onclick="refreshData()" class="inline-flex items-center px-4 py-2 bg-gray-100 text-gray-700 rounded-lg hover:bg-gray-200 transition-colors">
+                <svg class="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/>
+                </svg>
+                Refresh
+            </button>
+        </div>
+    </div>
+    
+    <!-- Stats Cards -->
+    <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
+        <div class="bg-white rounded-xl shadow-sm p-4 border border-gray-100">
+            <div class="flex items-center justify-between">
+                <div>
+                    <p class="text-sm text-gray-500">Support Cases</p>
+                    <p class="text-2xl font-bold text-gray-800" id="support-case-count">-</p>
+                </div>
+                <div class="w-10 h-10 bg-orange-100 rounded-full flex items-center justify-center">
+                    <svg class="w-5 h-5 text-orange-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M18.364 5.636l-3.536 3.536m0 5.656l3.536 3.536M9.172 9.172L5.636 5.636m3.536 9.192l-3.536 3.536M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                    </svg>
+                </div>
+            </div>
+        </div>
+        <div class="bg-white rounded-xl shadow-sm p-4 border border-gray-100">
+            <div class="flex items-center justify-between">
+                <div>
+                    <p class="text-sm text-gray-500">Lifecycle Records</p>
+                    <p class="text-2xl font-bold text-gray-800" id="lifecycle-count">-</p>
+                </div>
+                <div class="w-10 h-10 bg-blue-100 rounded-full flex items-center justify-center">
+                    <svg class="w-5 h-5 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/>
+                    </svg>
+                </div>
+            </div>
+        </div>
+        <div class="bg-white rounded-xl shadow-sm p-4 border border-gray-100">
+            <div class="flex items-center justify-between">
+                <div>
+                    <p class="text-sm text-gray-500">RMA Records</p>
+                    <p class="text-2xl font-bold text-gray-800" id="rma-count">-</p>
+                </div>
+                <div class="w-10 h-10 bg-red-100 rounded-full flex items-center justify-center">
+                    <svg class="w-5 h-5 text-red-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/>
+                    </svg>
+                </div>
+            </div>
+        </div>
+        <div class="bg-white rounded-xl shadow-sm p-4 border border-gray-100">
+            <div class="flex items-center justify-between">
+                <div>
+                    <p class="text-sm text-gray-500">Total Records</p>
+                    <p class="text-2xl font-bold text-gray-800" id="total-count">-</p>
+                </div>
+                <div class="w-10 h-10 bg-indigo-100 rounded-full flex items-center justify-center">
+                    <svg class="w-5 h-5 text-indigo-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 7v10c0 2 1 3 3 3h10c2 0 3-1 3-3V7c0-2-1-3-3-3H7C5 4 4 5 4 7z"/>
+                    </svg>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Filters -->
+    <div class="bg-white rounded-xl shadow-sm p-4 border border-gray-100">
+        <div class="grid grid-cols-1 md:grid-cols-6 gap-4">
+            <div>
+                <label class="block text-sm font-medium text-gray-700 mb-1">Search</label>
+                <input type="text" id="search" placeholder="SR#, PID, title..." class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-cisco-blue focus:border-transparent">
+            </div>
+            <div>
+                <label class="block text-sm font-medium text-gray-700 mb-1">Data Source</label>
+                <select id="data-source" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-cisco-blue focus:border-transparent">
+                    <option value="">All Sources</option>
+                </select>
+            </div>
+            <div>
+                <label class="block text-sm font-medium text-gray-700 mb-1">Data Type</label>
+                <select id="data-type" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-cisco-blue focus:border-transparent">
+                    <option value="">All Types</option>
+                    <option value="support_case">Support Cases</option>
+                    <option value="lifecycle">Lifecycle/EoX</option>
+                    <option value="rma">RMA</option>
+                    <option value="field_notice">Field Notices</option>
+                    <option value="psirt">PSIRTs</option>
+                </select>
+            </div>
+            <div>
+                <label class="block text-sm font-medium text-gray-700 mb-1">Severity</label>
+                <select id="severity" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-cisco-blue focus:border-transparent">
+                    <option value="">All</option>
+                    <option value="critical">Critical</option>
+                    <option value="high">High</option>
+                    <option value="medium">Medium</option>
+                    <option value="low">Low</option>
+                </select>
+            </div>
+            <div>
+                <label class="block text-sm font-medium text-gray-700 mb-1">Status</label>
+                <select id="status" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-cisco-blue focus:border-transparent">
+                    <option value="">All</option>
+                    <option value="open">Open</option>
+                    <option value="in_progress">In Progress</option>
+                    <option value="resolved">Resolved</option>
+                    <option value="closed">Closed</option>
+                </select>
+            </div>
+            <div class="flex items-end">
+                <button onclick="loadData()" class="w-full px-4 py-2 bg-cisco-blue text-white rounded-lg hover:bg-cisco-dark transition-colors">
+                    Search
+                </button>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Data Table -->
+    <div class="bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden">
+        <table class="w-full">
+            <thead class="bg-gray-50">
+                <tr>
+                    <th class="px-6 py-3 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider">Record</th>
+                    <th class="px-6 py-3 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider">Source</th>
+                    <th class="px-6 py-3 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider">Type</th>
+                    <th class="px-6 py-3 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider">Severity</th>
+                    <th class="px-6 py-3 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider">Status</th>
+                    <th class="px-6 py-3 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider">Product</th>
+                    <th class="px-6 py-3 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider">Date</th>
+                    <th class="px-6 py-3 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider">Actions</th>
+                </tr>
+            </thead>
+            <tbody id="data-table" class="divide-y divide-gray-100">
+                <tr>
+                    <td colspan="8" class="px-6 py-8 text-center text-gray-500">Loading...</td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+    
+    <!-- Pagination -->
+    <div class="flex items-center justify-between">
+        <p class="text-sm text-gray-500" id="pagination-info">Showing 0 of 0 records</p>
+        <div class="flex space-x-2">
+            <button id="prev-btn" onclick="prevPage()" disabled class="px-3 py-1 border border-gray-300 rounded-lg text-gray-500 disabled:opacity-50">Previous</button>
+            <button id="next-btn" onclick="nextPage()" disabled class="px-3 py-1 border border-gray-300 rounded-lg text-gray-500 disabled:opacity-50">Next</button>
+        </div>
+    </div>
+</div>
+
+<!-- Detail Modal -->
+<div id="detail-modal" class="fixed inset-0 bg-black bg-opacity-50 hidden z-50 flex items-center justify-center p-4">
+    <div class="bg-white rounded-xl shadow-xl max-w-4xl w-full max-h-[90vh] overflow-hidden">
+        <div class="px-6 py-4 border-b border-gray-200 flex items-center justify-between">
+            <h3 id="modal-title" class="text-lg font-semibold text-gray-800">Record Details</h3>
+            <button onclick="closeModal()" class="text-gray-400 hover:text-gray-600">
+                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
+                </svg>
+            </button>
+        </div>
+        <div id="modal-content" class="p-6 overflow-y-auto max-h-[70vh]">
+            <!-- Content populated by JS -->
+        </div>
+    </div>
+</div>
+
+{% endblock %}
+
+{% block scripts %}
+<script>
+    let currentPage = 1;
+    let totalPages = 1;
+    let totalItems = 0;
+    
+    const severityColors = {
+        'critical': 'bg-red-100 text-red-800',
+        'high': 'bg-orange-100 text-orange-800',
+        'medium': 'bg-yellow-100 text-yellow-800',
+        'low': 'bg-blue-100 text-blue-800'
+    };
+    
+    const statusColors = {
+        'open': 'bg-red-100 text-red-800',
+        'in_progress': 'bg-yellow-100 text-yellow-800',
+        'resolved': 'bg-green-100 text-green-800',
+        'closed': 'bg-gray-100 text-gray-800',
+        'active': 'bg-green-100 text-green-800',
+        'announced': 'bg-orange-100 text-orange-800',
+        'end_of_sale': 'bg-yellow-100 text-yellow-800',
+        'end_of_life': 'bg-red-100 text-red-800'
+    };
+    
+    const typeIcons = {
+        'support_case': '<svg class="w-4 h-4 text-orange-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M18.364 5.636l-3.536 3.536m0 5.656l3.536 3.536M9.172 9.172L5.636 5.636m3.536 9.192l-3.536 3.536M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>',
+        'lifecycle': '<svg class="w-4 h-4 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/></svg>',
+        'rma': '<svg class="w-4 h-4 text-red-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/></svg>',
+        'field_notice': '<svg class="w-4 h-4 text-purple-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>',
+        'psirt': '<svg class="w-4 h-4 text-red-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/></svg>'
+    };
+    
+    async function loadStats() {
+        try {
+            const [supportRes, lifecycleRes, rmaRes, totalRes] = await Promise.all([
+                fetch('/api/v1/operational-data/?data_type=support_case&page_size=1'),
+                fetch('/api/v1/operational-data/?data_type=lifecycle&page_size=1'),
+                fetch('/api/v1/operational-data/?data_type=rma&page_size=1'),
+                fetch('/api/v1/operational-data/?page_size=1')
+            ]);
+            
+            const support = await supportRes.json();
+            const lifecycle = await lifecycleRes.json();
+            const rma = await rmaRes.json();
+            const total = await totalRes.json();
+            
+            document.getElementById('support-case-count').textContent = support.total || 0;
+            document.getElementById('lifecycle-count').textContent = lifecycle.total || 0;
+            document.getElementById('rma-count').textContent = rma.total || 0;
+            document.getElementById('total-count').textContent = total.total || 0;
+        } catch (e) {
+            console.error('Error loading stats:', e);
+        }
+    }
+    
+    async function loadSources() {
+        try {
+            const res = await fetch('/api/v1/operational-data/sources');
+            const sources = await res.json();
+            const select = document.getElementById('data-source');
+            sources.forEach(s => {
+                const option = document.createElement('option');
+                option.value = s.id;
+                option.textContent = s.name;
+                select.appendChild(option);
+            });
+        } catch (e) {
+            console.error('Error loading sources:', e);
+        }
+    }
+    
+    async function loadData() {
+        const search = document.getElementById('search').value;
+        const dataSource = document.getElementById('data-source').value;
+        const dataType = document.getElementById('data-type').value;
+        const severity = document.getElementById('severity').value;
+        const status = document.getElementById('status').value;
+        
+        let url = `/api/v1/operational-data/?page=${currentPage}&page_size=15`;
+        if (search) url += `&search=${encodeURIComponent(search)}`;
+        if (dataSource) url += `&data_source_id=${dataSource}`;
+        if (dataType) url += `&data_type=${dataType}`;
+        if (severity) url += `&severity=${severity}`;
+        if (status) url += `&status=${status}`;
+        
+        try {
+            const res = await fetch(url);
+            const data = await res.json();
+            
+            totalItems = data.total;
+            totalPages = Math.ceil(data.total / data.page_size);
+            
+            const tbody = document.getElementById('data-table');
+            
+            if (data.items.length === 0) {
+                tbody.innerHTML = `
+                    <tr>
+                        <td colspan="8" class="px-6 py-8 text-center text-gray-500">
+                            No data records found. Data will appear here once synced from connected sources.
+                        </td>
+                    </tr>
+                `;
+            } else {
+                tbody.innerHTML = data.items.map(record => `
+                    <tr class="hover:bg-gray-50 cursor-pointer" onclick="viewRecord(${record.id})">
+                        <td class="px-6 py-4">
+                            <div class="flex items-center">
+                                ${typeIcons[record.data_type] || ''}
+                                <div class="ml-3">
+                                    <div class="font-medium text-gray-900">${record.record_id}</div>
+                                    <div class="text-sm text-gray-500 truncate max-w-xs">${record.title}</div>
+                                </div>
+                            </div>
+                        </td>
+                        <td class="px-6 py-4 text-sm text-gray-600">${record.data_source_name}</td>
+                        <td class="px-6 py-4">
+                            <span class="px-2 py-1 text-xs font-medium rounded-full bg-gray-100 text-gray-800 capitalize">${record.data_type.replace('_', ' ')}</span>
+                        </td>
+                        <td class="px-6 py-4">
+                            ${record.severity ? `<span class="px-2 py-1 text-xs font-medium rounded-full ${severityColors[record.severity] || 'bg-gray-100 text-gray-800'} capitalize">${record.severity}</span>` : '-'}
+                        </td>
+                        <td class="px-6 py-4">
+                            ${record.status ? `<span class="px-2 py-1 text-xs font-medium rounded-full ${statusColors[record.status] || 'bg-gray-100 text-gray-800'} capitalize">${record.status.replace('_', ' ')}</span>` : '-'}
+                        </td>
+                        <td class="px-6 py-4 text-sm text-gray-600 font-mono">${record.product_id || '-'}</td>
+                        <td class="px-6 py-4 text-sm text-gray-500">${record.external_created_at ? new Date(record.external_created_at).toLocaleDateString() : '-'}</td>
+                        <td class="px-6 py-4">
+                            <button onclick="event.stopPropagation(); viewRecord(${record.id})" class="text-cisco-blue hover:text-cisco-dark">View</button>
+                        </td>
+                    </tr>
+                `).join('');
+            }
+            
+            document.getElementById('pagination-info').textContent = 
+                totalItems > 0 ? `Showing ${((currentPage - 1) * 15) + 1}-${Math.min(currentPage * 15, totalItems)} of ${totalItems} records` : 'No records';
+            
+            document.getElementById('prev-btn').disabled = currentPage <= 1;
+            document.getElementById('next-btn').disabled = currentPage >= totalPages;
+            
+        } catch (e) {
+            console.error('Error loading data:', e);
+        }
+    }
+    
+    function prevPage() {
+        if (currentPage > 1) {
+            currentPage--;
+            loadData();
+        }
+    }
+    
+    function nextPage() {
+        if (currentPage < totalPages) {
+            currentPage++;
+            loadData();
+        }
+    }
+    
+    async function viewRecord(id) {
+        try {
+            const res = await fetch(`/api/v1/operational-data/${id}`);
+            const record = await res.json();
+            
+            document.getElementById('modal-title').textContent = `${record.record_id} - ${record.title}`;
+            
+            let dataHtml = '';
+            if (record.data && Object.keys(record.data).length > 0) {
+                dataHtml = `
+                    <div class="mt-4">
+                        <h4 class="text-sm font-medium text-gray-500 mb-2">Full Data</h4>
+                        <pre class="bg-gray-900 rounded-lg p-4 overflow-x-auto text-sm text-green-400 font-mono">${JSON.stringify(record.data, null, 2)}</pre>
+                    </div>
+                `;
+            }
+            
+            document.getElementById('modal-content').innerHTML = `
+                <div class="space-y-4">
+                    <div class="grid grid-cols-2 gap-4">
+                        <div>
+                            <h4 class="text-sm font-medium text-gray-500">Record ID</h4>
+                            <p class="mt-1 text-gray-900 font-mono">${record.record_id}</p>
+                        </div>
+                        <div>
+                            <h4 class="text-sm font-medium text-gray-500">Data Source</h4>
+                            <p class="mt-1 text-gray-900">${record.data_source_name}</p>
+                        </div>
+                        <div>
+                            <h4 class="text-sm font-medium text-gray-500">Type</h4>
+                            <p class="mt-1"><span class="px-2 py-1 text-xs font-medium rounded-full bg-gray-100 text-gray-800 capitalize">${record.data_type.replace('_', ' ')}</span></p>
+                        </div>
+                        <div>
+                            <h4 class="text-sm font-medium text-gray-500">Category</h4>
+                            <p class="mt-1 text-gray-900">${record.category || '-'}</p>
+                        </div>
+                        <div>
+                            <h4 class="text-sm font-medium text-gray-500">Severity</h4>
+                            <p class="mt-1">${record.severity ? `<span class="px-2 py-1 text-xs font-medium rounded-full ${severityColors[record.severity] || 'bg-gray-100 text-gray-800'} capitalize">${record.severity}</span>` : '-'}</p>
+                        </div>
+                        <div>
+                            <h4 class="text-sm font-medium text-gray-500">Status</h4>
+                            <p class="mt-1">${record.status ? `<span class="px-2 py-1 text-xs font-medium rounded-full ${statusColors[record.status] || 'bg-gray-100 text-gray-800'} capitalize">${record.status.replace('_', ' ')}</span>` : '-'}</p>
+                        </div>
+                        <div>
+                            <h4 class="text-sm font-medium text-gray-500">Product ID</h4>
+                            <p class="mt-1 text-gray-900 font-mono">${record.product_id || '-'}</p>
+                        </div>
+                        <div>
+                            <h4 class="text-sm font-medium text-gray-500">Device/Serial</h4>
+                            <p class="mt-1 text-gray-900 font-mono">${record.device_id || '-'}</p>
+                        </div>
+                        <div>
+                            <h4 class="text-sm font-medium text-gray-500">Created (Source)</h4>
+                            <p class="mt-1 text-gray-900">${record.external_created_at ? new Date(record.external_created_at).toLocaleString() : '-'}</p>
+                        </div>
+                        <div>
+                            <h4 class="text-sm font-medium text-gray-500">Updated (Source)</h4>
+                            <p class="mt-1 text-gray-900">${record.external_updated_at ? new Date(record.external_updated_at).toLocaleString() : '-'}</p>
+                        </div>
+                    </div>
+                    
+                    <div>
+                        <h4 class="text-sm font-medium text-gray-500">Summary</h4>
+                        <p class="mt-1 text-gray-700">${record.summary || 'No summary available'}</p>
+                    </div>
+                    
+                    ${dataHtml}
+                </div>
+            `;
+            
+            document.getElementById('detail-modal').classList.remove('hidden');
+        } catch (e) {
+            console.error('Error loading record:', e);
+        }
+    }
+    
+    function closeModal() {
+        document.getElementById('detail-modal').classList.add('hidden');
+    }
+    
+    function refreshData() {
+        loadStats();
+        loadData();
+    }
+    
+    // Close modal on escape
+    document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') closeModal();
+    });
+    
+    // Close modal on background click
+    document.getElementById('detail-modal').addEventListener('click', (e) => {
+        if (e.target === e.currentTarget) closeModal();
+    });
+    
+    // Initialize
+    loadStats();
+    loadSources();
+    loadData();
+    
+    // Search on enter
+    document.getElementById('search').addEventListener('keyup', function(e) {
+        if (e.key === 'Enter') {
+            currentPage = 1;
+            loadData();
+        }
+    });
+</script>
+{% endblock %}

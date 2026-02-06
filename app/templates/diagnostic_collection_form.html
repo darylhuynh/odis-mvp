@@ -1,0 +1,319 @@
+{% extends "base.html" %}
+
+{% block title %}{{ 'Edit' if mode == 'edit' else 'New' }} Diagnostic Collection - ODIS{% endblock %}
+
+{% block content %}
+<div class="max-w-4xl mx-auto space-y-6">
+    <!-- Header -->
+    <div class="flex items-center justify-between">
+        <div>
+            <h1 class="text-2xl font-bold text-gray-800">{{ 'Edit' if mode == 'edit' else 'New' }} Diagnostic Data Collection</h1>
+            <p class="text-gray-500">Define what diagnostic data to collect from devices</p>
+        </div>
+        <a href="/diagnostic-collections" class="text-gray-500 hover:text-gray-700">
+            <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
+            </svg>
+        </a>
+    </div>
+    
+    <form id="collection-form" class="space-y-6">
+        <!-- Basic Info -->
+        <div class="bg-white rounded-xl shadow-sm p-6 border border-gray-100">
+            <h2 class="text-lg font-semibold text-gray-800 mb-4">Basic Information</h2>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Collection ID *</label>
+                    <input type="text" id="collection_id" required placeholder="e.g., 2000003" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-cisco-blue focus:border-transparent">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Name *</label>
+                    <input type="text" id="name" required placeholder="e.g., MEMORY_DIAGNOSTICS" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-cisco-blue focus:border-transparent">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Version</label>
+                    <input type="text" id="version" value="1.0.0" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-cisco-blue focus:border-transparent">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Category *</label>
+                    <select id="category" required class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-cisco-blue focus:border-transparent">
+                        <option value="hardware">Hardware</option>
+                        <option value="software">Software</option>
+                        <option value="routing">Routing</option>
+                        <option value="interface">Interface</option>
+                        <option value="security">Security</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Component *</label>
+                    <input type="text" id="component" required placeholder="e.g., MEMORY, CPU, OPTICS" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-cisco-blue focus:border-transparent">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">OS Types</label>
+                    <input type="text" id="os_types" placeholder="IOS-XR, NX-OS, SONiC (comma-separated)" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-cisco-blue focus:border-transparent">
+                </div>
+            </div>
+            <div class="mt-4">
+                <label class="block text-sm font-medium text-gray-700 mb-1">Description *</label>
+                <textarea id="description" required rows="3" placeholder="Describe what this collection gathers and why..." class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-cisco-blue focus:border-transparent"></textarea>
+            </div>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mt-4">
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Product IDs</label>
+                    <input type="text" id="product_ids" placeholder="8808-SYS, 8201-SYS (comma-separated)" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-cisco-blue focus:border-transparent">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">OS Version Requirement</label>
+                    <input type="text" id="os_versions" placeholder="e.g., >=7.5.0" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-cisco-blue focus:border-transparent">
+                </div>
+            </div>
+        </div>
+        
+        <!-- Collections -->
+        <div class="bg-white rounded-xl shadow-sm p-6 border border-gray-100">
+            <div class="flex items-center justify-between mb-4">
+                <h2 class="text-lg font-semibold text-gray-800">Collection Items</h2>
+                <button type="button" onclick="addCollectionItem()" class="inline-flex items-center px-3 py-1 bg-cisco-blue text-white text-sm rounded-lg hover:bg-cisco-dark">
+                    <svg class="w-4 h-4 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg>
+                    Add Item
+                </button>
+            </div>
+            <div id="collections-container" class="space-y-4">
+                <!-- Collection items will be added here -->
+            </div>
+        </div>
+        
+        <!-- Tags -->
+        <div class="bg-white rounded-xl shadow-sm p-6 border border-gray-100">
+            <h2 class="text-lg font-semibold text-gray-800 mb-4">Tags</h2>
+            <input type="text" id="tags" placeholder="optics, dom, health (comma-separated)" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-cisco-blue focus:border-transparent">
+        </div>
+        
+        <!-- Actions -->
+        <div class="flex justify-end space-x-4">
+            <a href="/diagnostic-collections" class="px-6 py-2 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50">Cancel</a>
+            <button type="submit" class="px-6 py-2 bg-cisco-blue text-white rounded-lg hover:bg-cisco-dark">Save Collection</button>
+        </div>
+    </form>
+</div>
+
+{% endblock %}
+
+{% block scripts %}
+<script>
+    let collectionCount = 0;
+    
+    function addCollectionItem() {
+        const container = document.getElementById('collections-container');
+        const idx = collectionCount++;
+        
+        const html = `
+        <div class="bg-gray-50 rounded-lg p-4 border border-gray-200" id="collection-item-${idx}">
+            <div class="flex justify-between items-start mb-3">
+                <h4 class="font-medium text-gray-700">Collection Item #${idx + 1}</h4>
+                <button type="button" onclick="removeCollectionItem(${idx})" class="text-red-500 hover:text-red-700">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+                </button>
+            </div>
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+                <div>
+                    <label class="block text-xs font-medium text-gray-600 mb-1">ID</label>
+                    <input type="text" name="coll_id_${idx}" placeholder="e.g., memory_usage" class="w-full px-2 py-1.5 text-sm border border-gray-300 rounded">
+                </div>
+                <div>
+                    <label class="block text-xs font-medium text-gray-600 mb-1">Name</label>
+                    <input type="text" name="coll_name_${idx}" placeholder="Memory Usage" class="w-full px-2 py-1.5 text-sm border border-gray-300 rounded">
+                </div>
+                <div>
+                    <label class="block text-xs font-medium text-gray-600 mb-1">Type</label>
+                    <select name="coll_type_${idx}" class="w-full px-2 py-1.5 text-sm border border-gray-300 rounded" onchange="toggleCollectionType(${idx}, this.value)">
+                        <option value="cli">CLI Command</option>
+                        <option value="script">Python Script</option>
+                        <option value="gnmi_get">gNMI GET</option>
+                        <option value="gnmi_subscribe">gNMI Subscribe</option>
+                        <option value="config">Configuration</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-xs font-medium text-gray-600 mb-1">Priority</label>
+                    <select name="coll_priority_${idx}" class="w-full px-2 py-1.5 text-sm border border-gray-300 rounded">
+                        <option value="required">Required</option>
+                        <option value="recommended">Recommended</option>
+                        <option value="optional">Optional</option>
+                    </select>
+                </div>
+                <div class="md:col-span-2" id="coll_cli_${idx}">
+                    <label class="block text-xs font-medium text-gray-600 mb-1">CLI Command</label>
+                    <input type="text" name="coll_command_${idx}" placeholder="show memory summary" class="w-full px-2 py-1.5 text-sm border border-gray-300 rounded font-mono">
+                </div>
+                <div class="hidden md:col-span-2" id="coll_gnmi_${idx}">
+                    <label class="block text-xs font-medium text-gray-600 mb-1">gNMI Path</label>
+                    <input type="text" name="coll_gnmi_path_${idx}" placeholder="/system/memory/state" class="w-full px-2 py-1.5 text-sm border border-gray-300 rounded font-mono">
+                </div>
+                <div class="hidden md:col-span-3" id="coll_script_${idx}">
+                    <div class="grid grid-cols-2 gap-3 mb-2">
+                        <div>
+                            <label class="block text-xs font-medium text-gray-600 mb-1">Language</label>
+                            <select name="coll_script_lang_${idx}" class="w-full px-2 py-1.5 text-sm border border-gray-300 rounded">
+                                <option value="python">Python</option>
+                                <option value="bash">Bash</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-medium text-gray-600 mb-1">Interpreter</label>
+                            <input type="text" name="coll_script_interpreter_${idx}" value="/usr/bin/python3" class="w-full px-2 py-1.5 text-sm border border-gray-300 rounded font-mono">
+                        </div>
+                    </div>
+                    <label class="block text-xs font-medium text-gray-600 mb-1">Script Source Code</label>
+                    <textarea name="coll_script_source_${idx}" rows="12" placeholder="#!/usr/bin/env python3&#10;import json&#10;import subprocess&#10;&#10;def collect_data():&#10;    # Your collection logic here&#10;    pass&#10;&#10;if __name__ == '__main__':&#10;    data = collect_data()&#10;    print(json.dumps(data))" class="w-full px-2 py-1.5 text-sm border border-gray-300 rounded font-mono bg-gray-900 text-green-400"></textarea>
+                    <div class="grid grid-cols-2 gap-3 mt-2">
+                        <div>
+                            <label class="block text-xs font-medium text-gray-600 mb-1">Script Arguments (template vars)</label>
+                            <input type="text" name="coll_script_args_${idx}" placeholder="{{ device_id }}, {{ hostname }}" class="w-full px-2 py-1.5 text-sm border border-gray-300 rounded font-mono">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-medium text-gray-600 mb-1">Timeout (seconds)</label>
+                            <input type="number" name="coll_script_timeout_${idx}" value="60" class="w-full px-2 py-1.5 text-sm border border-gray-300 rounded">
+                        </div>
+                    </div>
+                </div>
+                <div class="hidden md:col-span-3" id="coll_config_${idx}">
+                    <label class="block text-xs font-medium text-gray-600 mb-1">Configuration (JSON)</label>
+                    <textarea name="coll_config_json_${idx}" rows="8" placeholder='{&#10;  "platform": "cisco_8000",&#10;  "os": "sonic",&#10;  "commands": {&#10;    "health": ["show health", "show status"]&#10;  }&#10;}' class="w-full px-2 py-1.5 text-sm border border-gray-300 rounded font-mono"></textarea>
+                </div>
+                <div id="coll_parser_div_${idx}">
+                    <label class="block text-xs font-medium text-gray-600 mb-1">Parser Reference</label>
+                    <input type="text" name="coll_parser_${idx}" placeholder="PARSE_MEMORY" class="w-full px-2 py-1.5 text-sm border border-gray-300 rounded">
+                </div>
+            </div>
+        </div>
+        `;
+        container.insertAdjacentHTML('beforeend', html);
+    }
+    
+    function removeCollectionItem(idx) {
+        document.getElementById(`collection-item-${idx}`).remove();
+    }
+    
+    function toggleCollectionType(idx, type) {
+        const cliDiv = document.getElementById(`coll_cli_${idx}`);
+        const gnmiDiv = document.getElementById(`coll_gnmi_${idx}`);
+        const scriptDiv = document.getElementById(`coll_script_${idx}`);
+        const configDiv = document.getElementById(`coll_config_${idx}`);
+        const parserDiv = document.getElementById(`coll_parser_div_${idx}`);
+        
+        // Hide all
+        cliDiv.classList.add('hidden');
+        gnmiDiv.classList.add('hidden');
+        scriptDiv.classList.add('hidden');
+        configDiv.classList.add('hidden');
+        
+        // Show relevant
+        if (type === 'cli') {
+            cliDiv.classList.remove('hidden');
+            parserDiv.classList.remove('hidden');
+        } else if (type === 'script') {
+            scriptDiv.classList.remove('hidden');
+            parserDiv.classList.remove('hidden');
+        } else if (type === 'config') {
+            configDiv.classList.remove('hidden');
+            parserDiv.classList.add('hidden');
+        } else {
+            // gNMI types
+            gnmiDiv.classList.remove('hidden');
+            parserDiv.classList.remove('hidden');
+        }
+    }
+    
+    document.getElementById('collection-form').addEventListener('submit', async function(e) {
+        e.preventDefault();
+        
+        // Gather collection items
+        const collections = [];
+        document.querySelectorAll('[id^="collection-item-"]').forEach((item, i) => {
+            const idx = item.id.split('-').pop();
+            const type = document.querySelector(`[name="coll_type_${idx}"]`)?.value || 'cli';
+            const collId = document.querySelector(`[name="coll_id_${idx}"]`)?.value || '';
+            
+            const coll = {
+                id: collId,
+                name: document.querySelector(`[name="coll_name_${idx}"]`)?.value || '',
+                type: type,
+                priority: document.querySelector(`[name="coll_priority_${idx}"]`)?.value || 'required',
+                output: { format: type === 'cli' ? 'text' : 'json', store_as: collId }
+            };
+            
+            if (type === 'cli') {
+                coll.cli = { 
+                    command: document.querySelector(`[name="coll_command_${idx}"]`)?.value || '', 
+                    parser_ref: document.querySelector(`[name="coll_parser_${idx}"]`)?.value || '', 
+                    timeout: 30 
+                };
+            } else if (type === 'script') {
+                const argsStr = document.querySelector(`[name="coll_script_args_${idx}"]`)?.value || '';
+                coll.script = {
+                    language: document.querySelector(`[name="coll_script_lang_${idx}"]`)?.value || 'python',
+                    interpreter: document.querySelector(`[name="coll_script_interpreter_${idx}"]`)?.value || '/usr/bin/python3',
+                    source: document.querySelector(`[name="coll_script_source_${idx}"]`)?.value || '',
+                    args: argsStr.split(',').map(s => s.trim()).filter(s => s),
+                    timeout: parseInt(document.querySelector(`[name="coll_script_timeout_${idx}"]`)?.value) || 60
+                };
+                coll.output.format = 'json';
+            } else if (type === 'config') {
+                try {
+                    coll.config = JSON.parse(document.querySelector(`[name="coll_config_json_${idx}"]`)?.value || '{}');
+                } catch(e) {
+                    alert('Invalid JSON in config for item ' + (i+1));
+                    return;
+                }
+                coll.output.format = 'yaml';
+            } else {
+                // gNMI types
+                coll.gnmi = { 
+                    path: document.querySelector(`[name="coll_gnmi_path_${idx}"]`)?.value || '', 
+                    origin: 'openconfig', 
+                    encoding: 'json_ietf' 
+                };
+            }
+            
+            if (coll.id) collections.push(coll);
+        });
+        
+        const data = {
+            collection_id: document.getElementById('collection_id').value,
+            name: document.getElementById('name').value,
+            version: document.getElementById('version').value || '1.0.0',
+            description: document.getElementById('description').value,
+            category: document.getElementById('category').value,
+            component: document.getElementById('component').value,
+            product_ids: document.getElementById('product_ids').value.split(',').map(s => s.trim()).filter(s => s),
+            os_types: document.getElementById('os_types').value.split(',').map(s => s.trim()).filter(s => s),
+            os_versions: document.getElementById('os_versions').value || null,
+            collections: collections,
+            tags: document.getElementById('tags').value.split(',').map(s => s.trim()).filter(s => s)
+        };
+        
+        try {
+            const url = '{{ "/api/v1/diagnostic-collections/" + (collection_id|string) if mode == "edit" else "/api/v1/diagnostic-collections/" }}';
+            const method = '{{ "PUT" if mode == "edit" else "POST" }}';
+            const res = await fetch(url, {
+                method: method,
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(data)
+            });
+            
+            if (res.ok) {
+                window.location.href = '/diagnostic-collections';
+            } else {
+                const err = await res.json();
+                alert('Error: ' + (err.detail || JSON.stringify(err)));
+            }
+        } catch (e) {
+            alert('Error saving: ' + e.message);
+        }
+    });
+    
+    // Add initial collection item
+    addCollectionItem();
+</script>
+{% endblock %}

@@ -1,0 +1,478 @@
+{% extends "base.html" %}
+
+{% block title %}Fault Signature Details - ODIS{% endblock %}
+
+{% block content %}
+<div class="space-y-6" id="signature-container">
+    <!-- Loading State -->
+    <div id="loading" class="text-center py-12">
+        <div class="animate-spin rounded-full h-12 w-12 border-b-2 border-cisco-blue mx-auto"></div>
+        <p class="text-gray-500 mt-4">Loading signature...</p>
+    </div>
+    
+    <!-- Content (hidden until loaded) -->
+    <div id="content" class="hidden space-y-6">
+        <!-- Header -->
+        <div class="flex items-center justify-between">
+            <div class="flex items-center space-x-4">
+                <a href="/signatures" class="text-gray-500 hover:text-gray-700">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18"/>
+                    </svg>
+                </a>
+                <div>
+                    <h1 class="text-2xl font-bold text-gray-800" id="sig-name">Loading...</h1>
+                    <p class="text-gray-500">Fault Signature Details</p>
+                </div>
+            </div>
+            <div class="flex space-x-3">
+                <button onclick="exportYaml()" class="inline-flex items-center px-4 py-2 bg-green-100 text-green-700 rounded-lg hover:bg-green-200 transition-colors">
+                    <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/>
+                    </svg>
+                    Export YAML
+                </button>
+                <a id="edit-link" href="#" class="inline-flex items-center px-4 py-2 bg-cisco-blue text-white rounded-lg hover:bg-cisco-dark transition-colors">
+                    <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/>
+                    </svg>
+                    Edit
+                </a>
+            </div>
+        </div>
+        
+        <!-- Overview Card -->
+        <div class="bg-white rounded-xl shadow-sm border border-gray-100 p-6">
+            <div class="grid grid-cols-1 md:grid-cols-4 gap-6">
+                <div>
+                    <label class="text-sm font-medium text-gray-500">Severity</label>
+                    <div class="mt-1">
+                        <span id="sig-severity" class="px-3 py-1 text-sm font-medium rounded-full"></span>
+                    </div>
+                </div>
+                <div>
+                    <label class="text-sm font-medium text-gray-500">Component</label>
+                    <p id="sig-component" class="mt-1 text-gray-900 font-medium"></p>
+                </div>
+                <div>
+                    <label class="text-sm font-medium text-gray-500">Version</label>
+                    <p id="sig-version" class="mt-1 text-gray-900"></p>
+                </div>
+                <div>
+                    <label class="text-sm font-medium text-gray-500">Status</label>
+                    <p id="sig-status" class="mt-1"></p>
+                </div>
+            </div>
+            <div class="mt-6">
+                <label class="text-sm font-medium text-gray-500">Description</label>
+                <p id="sig-description" class="mt-1 text-gray-700"></p>
+            </div>
+            <div class="mt-6 grid grid-cols-1 md:grid-cols-2 gap-6">
+                <div>
+                    <label class="text-sm font-medium text-gray-500">Product IDs</label>
+                    <div id="sig-products" class="mt-2 flex flex-wrap gap-2"></div>
+                </div>
+                <div>
+                    <label class="text-sm font-medium text-gray-500">Tags</label>
+                    <div id="sig-tags" class="mt-2 flex flex-wrap gap-2"></div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Conditions Card -->
+        <div class="bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden">
+            <div class="px-6 py-4 border-b border-gray-100 bg-gray-50">
+                <h2 class="text-lg font-semibold text-gray-800">Detection Conditions</h2>
+            </div>
+            <div id="conditions-container" class="p-6 space-y-6">
+                <!-- Conditions will be inserted here -->
+            </div>
+        </div>
+        
+        <!-- Related Items Card -->
+        <div class="bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden">
+            <div class="px-6 py-4 border-b border-gray-100 bg-gray-50">
+                <h2 class="text-lg font-semibold text-gray-800">Related Intelligence</h2>
+            </div>
+            <div class="p-6">
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <a id="remediation-link" href="#" class="flex items-center p-4 border border-gray-200 rounded-lg hover:bg-gray-50 transition-colors">
+                        <div class="w-10 h-10 bg-green-100 rounded-lg flex items-center justify-center mr-4">
+                            <svg class="w-5 h-5 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                            </svg>
+                        </div>
+                        <div>
+                            <p class="font-medium text-gray-900">Remediation Guide</p>
+                            <p id="remediation-status" class="text-sm text-gray-500">Loading...</p>
+                        </div>
+                    </a>
+                    <a id="workflow-link" href="#" class="flex items-center p-4 border border-gray-200 rounded-lg hover:bg-gray-50 transition-colors">
+                        <div class="w-10 h-10 bg-purple-100 rounded-lg flex items-center justify-center mr-4">
+                            <svg class="w-5 h-5 text-purple-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/>
+                            </svg>
+                        </div>
+                        <div>
+                            <p class="font-medium text-gray-900">Repair Workflow</p>
+                            <p id="workflow-status" class="text-sm text-gray-500">Loading...</p>
+                        </div>
+                    </a>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Metadata Card -->
+        <div class="bg-white rounded-xl shadow-sm border border-gray-100 p-6">
+            <h3 class="text-sm font-medium text-gray-500 mb-4">Metadata</h3>
+            <div class="grid grid-cols-2 md:grid-cols-4 gap-4 text-sm">
+                <div>
+                    <span class="text-gray-500">ID:</span>
+                    <span id="sig-id" class="ml-2 text-gray-900 font-mono"></span>
+                </div>
+                <div>
+                    <span class="text-gray-500">Tenant:</span>
+                    <span id="sig-tenant" class="ml-2 text-gray-900"></span>
+                </div>
+                <div>
+                    <span class="text-gray-500">Created:</span>
+                    <span id="sig-created" class="ml-2 text-gray-900"></span>
+                </div>
+                <div>
+                    <span class="text-gray-500">Updated:</span>
+                    <span id="sig-updated" class="ml-2 text-gray-900"></span>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+{% endblock %}
+
+{% block scripts %}
+<script>
+    const signatureId = {{ signature_id }};
+    
+    const severityColors = {
+        'CRITICAL': 'bg-red-100 text-red-800',
+        'MAJOR': 'bg-orange-100 text-orange-800',
+        'WARNING': 'bg-yellow-100 text-yellow-800',
+        'MINOR': 'bg-blue-100 text-blue-800',
+        'UNKNOWN': 'bg-gray-100 text-gray-800'
+    };
+    
+    let currentSignature = null;
+    
+    async function loadSignature() {
+        try {
+            const res = await fetch(`/api/v1/signatures/${signatureId}`);
+            if (!res.ok) throw new Error('Signature not found');
+            const sig = await res.json();
+            currentSignature = sig;
+            
+            // Update header
+            document.getElementById('sig-name').textContent = sig.name;
+            document.getElementById('edit-link').href = `/signatures/${signatureId}/edit`;
+            
+            // Update overview
+            const severityEl = document.getElementById('sig-severity');
+            severityEl.textContent = sig.severity;
+            severityEl.className = `px-3 py-1 text-sm font-medium rounded-full ${severityColors[sig.severity] || 'bg-gray-100 text-gray-800'}`;
+            
+            document.getElementById('sig-component').textContent = sig.component;
+            document.getElementById('sig-version').textContent = sig.version;
+            document.getElementById('sig-status').innerHTML = sig.is_published 
+                ? '<span class="px-2 py-1 text-xs font-medium rounded-full bg-green-100 text-green-800">Published</span>'
+                : '<span class="px-2 py-1 text-xs font-medium rounded-full bg-gray-100 text-gray-800">Draft</span>';
+            document.getElementById('sig-description').textContent = sig.description;
+            
+            // Products
+            const productsEl = document.getElementById('sig-products');
+            productsEl.innerHTML = (sig.product_ids || []).map(p => 
+                `<span class="px-2 py-1 text-xs font-medium rounded bg-blue-50 text-blue-700">${p}</span>`
+            ).join('');
+            
+            // Tags
+            const tagsEl = document.getElementById('sig-tags');
+            tagsEl.innerHTML = (sig.tags || []).map(t => 
+                `<span class="px-2 py-1 text-xs font-medium rounded bg-gray-100 text-gray-600">${t}</span>`
+            ).join('');
+            
+            // Conditions (IETF structure: conditions.events[])
+            const conditionsEl = document.getElementById('conditions-container');
+            const events = sig.conditions?.events || [];
+            const logic = sig.conditions?.logic || '1';
+            const lookbackTime = sig.conditions?.logic_lookback_time || 120;
+            
+            // Show logic expression if multiple events
+            let logicHtml = '';
+            if (events.length > 1) {
+                logicHtml = `
+                    <div class="mb-4 p-3 bg-indigo-50 border border-indigo-200 rounded-lg">
+                        <div class="flex items-center space-x-2">
+                            <svg class="w-5 h-5 text-indigo-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 3v2m6-2v2M9 19v2m6-2v2M5 9H3m2 6H3m18-6h-2m2 6h-2M7 19h10a2 2 0 002-2V7a2 2 0 00-2-2H7a2 2 0 00-2 2v10a2 2 0 002 2zM9 9h6v6H9V9z"/>
+                            </svg>
+                            <span class="text-sm font-medium text-indigo-800">Logic Expression:</span>
+                            <code class="px-2 py-1 bg-white rounded text-sm font-mono text-indigo-900">${logic}</code>
+                            <span class="text-sm text-indigo-600">(lookback: ${lookbackTime}s)</span>
+                        </div>
+                    </div>
+                `;
+            }
+            
+            conditionsEl.innerHTML = logicHtml + (events.map((event, idx) => {
+                const hasClearEvent = event.clear_event;
+                const evaluation = event.evaluation || {};
+                const pattern = evaluation.value || event.pattern || '';
+                const parameters = evaluation.parameters || event.parameters || [];
+                
+                let paramsHtml = '';
+                if (parameters.length > 0) {
+                    paramsHtml = `
+                        <div class="mt-4">
+                            <h4 class="text-sm font-medium text-gray-600 mb-2">Extracted Parameters</h4>
+                            <div class="bg-gray-50 rounded-lg p-3">
+                                <table class="w-full text-sm">
+                                    <thead>
+                                        <tr class="text-left text-gray-500">
+                                            <th class="pb-2">Name</th>
+                                            <th class="pb-2">Type</th>
+                                            <th class="pb-2">Source</th>
+                                            <th class="pb-2">Description</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        ${parameters.map(p => `
+                                            <tr>
+                                                <td class="py-1 font-mono text-cisco-blue">${p.name}</td>
+                                                <td class="py-1">${p.type}</td>
+                                                <td class="py-1 font-mono text-xs">${p.source}</td>
+                                                <td class="py-1 text-gray-600">${p.description || '-'}</td>
+                                            </tr>
+                                        `).join('')}
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    `;
+                }
+                
+                let clearEventHtml = '';
+                if (hasClearEvent) {
+                    clearEventHtml = `
+                        <div class="mt-4 p-4 bg-green-50 border border-green-200 rounded-lg">
+                            <div class="flex items-center mb-2">
+                                <svg class="w-5 h-5 text-green-600 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                                </svg>
+                                <h4 class="text-sm font-medium text-green-800">Auto-Clear Event</h4>
+                            </div>
+                            <div class="text-sm">
+                                <div class="mb-2">
+                                    <span class="text-green-700 font-medium">Pattern:</span>
+                                    <code class="ml-2 px-2 py-1 bg-white rounded text-xs font-mono">${event.clear_event.pattern}</code>
+                                </div>
+                                <div>
+                                    <span class="text-green-700 font-medium">Lookback Period:</span>
+                                    <span class="ml-2">${event.clear_event.lookback_period} seconds</span>
+                                </div>
+                            </div>
+                        </div>
+                    `;
+                }
+                
+                return `
+                    <div class="border border-gray-200 rounded-lg p-4">
+                        <div class="flex items-center justify-between mb-4">
+                            <div class="flex items-center space-x-3">
+                                <span class="w-8 h-8 bg-cisco-blue text-white rounded-full flex items-center justify-center font-medium">${event.id || idx + 1}</span>
+                                <div>
+                                    <span class="px-2 py-1 text-xs font-medium rounded bg-indigo-100 text-indigo-800">${event.type || 'syslog'}</span>
+                                    <span class="ml-2 px-2 py-1 text-xs font-medium rounded bg-gray-100 text-gray-700">${evaluation.type || 'regex'}</span>
+                                    ${hasClearEvent ? '<span class="ml-2 px-2 py-1 text-xs font-medium rounded bg-green-100 text-green-800">Auto-Clear</span>' : ''}
+                                </div>
+                            </div>
+                            <div class="text-sm text-gray-500">
+                                Match: ${event.match_count || 1}x within ${event.match_period || 0}s
+                            </div>
+                        </div>
+                        ${event.message_type ? `
+                            <div class="mb-3 text-sm">
+                                <span class="text-gray-500">Message Type:</span>
+                                <code class="ml-2 px-2 py-1 bg-yellow-50 text-yellow-800 rounded text-xs font-mono">${event.message_type}</code>
+                            </div>
+                        ` : ''}
+                        <div class="bg-gray-900 rounded-lg p-4 overflow-x-auto">
+                            <code class="text-green-400 text-sm font-mono whitespace-pre-wrap break-all">${pattern}</code>
+                        </div>
+                        ${paramsHtml}
+                        ${clearEventHtml}
+                    </div>
+                `;
+            }).join('') || '<p class="text-gray-500">No conditions defined</p>');
+            
+            // Metadata
+            document.getElementById('sig-id').textContent = sig.id;
+            document.getElementById('sig-tenant').textContent = sig.tenant_id;
+            document.getElementById('sig-created').textContent = new Date(sig.created_at).toLocaleDateString();
+            document.getElementById('sig-updated').textContent = new Date(sig.updated_at).toLocaleDateString();
+            
+            // Load related items
+            await loadRelatedItems();
+            
+            // Show content
+            document.getElementById('loading').classList.add('hidden');
+            document.getElementById('content').classList.remove('hidden');
+            
+        } catch (e) {
+            console.error('Error loading signature:', e);
+            document.getElementById('loading').innerHTML = `
+                <div class="text-center py-12">
+                    <svg class="w-16 h-16 text-red-400 mx-auto mb-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/>
+                    </svg>
+                    <p class="text-red-600 font-medium">Failed to load signature</p>
+                    <a href="/signatures" class="text-cisco-blue hover:underline mt-2 inline-block">Back to list</a>
+                </div>
+            `;
+        }
+    }
+    
+    async function loadRelatedItems() {
+        // Check for remediation guide - first try the direct ref, then fallback to signature_id lookup
+        try {
+            let guide = null;
+            
+            // Check if signature has a direct remediation_ref
+            if (currentSignature && currentSignature.remediation_ref) {
+                const directRes = await fetch(`/api/v1/remediation/${currentSignature.remediation_ref}`);
+                if (directRes.ok) {
+                    guide = await directRes.json();
+                }
+            }
+            
+            // Fallback: search by signature_id
+            if (!guide) {
+                const remRes = await fetch(`/api/v1/remediation/?signature_id=${signatureId}`);
+                const remData = await remRes.json();
+                const guides = remData.items || remData;
+                if (guides.length > 0) {
+                    guide = guides[0];
+                }
+            }
+            
+            if (guide) {
+                const title = guide.title || `Remediation Guide #${guide.id}`;
+                document.getElementById('remediation-status').textContent = title;
+                document.getElementById('remediation-link').href = `/remediation/${guide.id}`;
+            } else {
+                document.getElementById('remediation-status').textContent = 'Not configured';
+                document.getElementById('remediation-link').href = `/remediation/new?signature_id=${signatureId}`;
+            }
+        } catch (e) {
+            document.getElementById('remediation-status').textContent = 'Error loading';
+        }
+        
+        // Check for workflow - first try the direct ref, then fallback to signature_id lookup
+        try {
+            let workflow = null;
+            
+            // Check if signature has a direct workflow_ref
+            if (currentSignature && currentSignature.workflow_ref) {
+                const directRes = await fetch(`/api/v1/workflows/${currentSignature.workflow_ref}`);
+                if (directRes.ok) {
+                    workflow = await directRes.json();
+                }
+            }
+            
+            // Fallback: search by signature_id
+            if (!workflow) {
+                const wfRes = await fetch(`/api/v1/workflows/?signature_id=${signatureId}`);
+                const wfData = await wfRes.json();
+                const workflows = wfData.items || wfData;
+                if (workflows.length > 0) {
+                    workflow = workflows[0];
+                }
+            }
+            
+            if (workflow) {
+                const name = workflow.workflow_metadata?.name || workflow.metadata?.name || `Workflow #${workflow.id}`;
+                document.getElementById('workflow-status').textContent = name;
+                document.getElementById('workflow-link').href = `/workflows/${workflow.id}`;
+            } else {
+                document.getElementById('workflow-status').textContent = 'Not configured';
+                document.getElementById('workflow-link').href = `/workflows/new?signature_id=${signatureId}`;
+            }
+        } catch (e) {
+            document.getElementById('workflow-status').textContent = 'Error loading';
+        }
+    }
+    
+    // YAML export
+    function toYaml(obj, indent = 0) {
+        const spaces = '  '.repeat(indent);
+        let yaml = '';
+        for (const [key, value] of Object.entries(obj)) {
+            if (value === null || value === undefined) continue;
+            if (Array.isArray(value)) {
+                if (value.length === 0) { yaml += `${spaces}${key}: []\n`; }
+                else if (typeof value[0] === 'object') {
+                    yaml += `${spaces}${key}:\n`;
+                    value.forEach(item => { yaml += `${spaces}  - ${toYaml(item, indent + 2).trim().replace(/\n/g, '\n' + spaces + '    ')}\n`; });
+                } else {
+                    yaml += `${spaces}${key}:\n`;
+                    value.forEach(item => { yaml += `${spaces}  - "${item}"\n`; });
+                }
+            } else if (typeof value === 'object') {
+                yaml += `${spaces}${key}:\n${toYaml(value, indent + 1)}`;
+            } else if (typeof value === 'string' && value.includes('\n')) {
+                yaml += `${spaces}${key}: |\n`;
+                value.split('\n').forEach(line => { yaml += `${spaces}  ${line}\n`; });
+            } else if (typeof value === 'string') {
+                yaml += `${spaces}${key}: "${value}"\n`;
+            } else { yaml += `${spaces}${key}: ${value}\n`; }
+        }
+        return yaml;
+    }
+    
+    async function exportYaml() {
+        if (!currentSignature) {
+            const res = await fetch(`/api/v1/signatures/${signatureId}`);
+            currentSignature = await res.json();
+        }
+        
+        // Format according to Appendix F schema
+        const exportData = {
+            schema_version: currentSignature.schema_version || "0.0.1",
+            metadata: {
+                name: currentSignature.name,
+                id: currentSignature.id,
+                version: currentSignature.version,
+                severity: currentSignature.severity,
+                priority: currentSignature.priority || 5,
+                symptom: currentSignature.symptom,
+                description: currentSignature.description,
+                product_ids: currentSignature.product_ids || [],
+                os_versions: currentSignature.os_versions || [],
+                component: currentSignature.component,
+                tags: currentSignature.tags || [],
+                remediation_ref: currentSignature.remediation_ref || null,
+                workflow_ref: currentSignature.workflow_ref || null
+            },
+            conditions: currentSignature.conditions || {}
+        };
+        
+        const yaml = '# Fault Signature Export\n# Schema Version: ' + exportData.schema_version + '\n# Generated: ' + new Date().toISOString() + '\n\n' + toYaml(exportData);
+        const blob = new Blob([yaml], { type: 'text/yaml' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url; a.download = `${currentSignature.name || 'fault_signature'}.yaml`;
+        document.body.appendChild(a); a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+    }
+    
+    loadSignature();
+</script>
+{% endblock %}

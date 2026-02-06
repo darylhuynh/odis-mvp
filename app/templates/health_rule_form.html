@@ -1,0 +1,293 @@
+{% extends "base.html" %}
+
+{% block title %}{% if mode == 'edit' %}Edit{% else %}New{% endif %} Health Rule - ODIS{% endblock %}
+
+{% block content %}
+<div class="max-w-4xl mx-auto space-y-6">
+    <!-- Header -->
+    <div class="flex items-center space-x-4">
+        <a href="/health-rules" class="text-gray-500 hover:text-gray-700">
+            <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18"/>
+            </svg>
+        </a>
+        <div>
+            <h1 class="text-2xl font-bold text-gray-800">{% if mode == 'edit' %}Edit{% else %}New{% endif %} Health Rule</h1>
+            <p class="text-gray-500">Define health monitoring thresholds and conditions</p>
+        </div>
+    </div>
+    
+    <!-- Form -->
+    <form id="rule-form" class="space-y-6">
+        <!-- Basic Info -->
+        <div class="bg-white rounded-xl shadow-sm p-6 border border-gray-100 space-y-4">
+            <h2 class="text-lg font-semibold text-gray-800">Basic Information</h2>
+            
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Rule Name *</label>
+                    <input type="text" id="name" name="name" required placeholder="e.g., CPU_HIGH_UTILIZATION" 
+                        class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-cisco-blue focus:border-transparent">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Category *</label>
+                    <select id="category" name="category" required class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-cisco-blue focus:border-transparent">
+                        <option value="CPU">CPU</option>
+                        <option value="MEMORY">Memory</option>
+                        <option value="INTERFACE">Interface</option>
+                        <option value="OPTICS">Optics</option>
+                        <option value="TEMPERATURE">Temperature</option>
+                        <option value="POWER">Power</option>
+                        <option value="FAN">Fan</option>
+                        <option value="STORAGE">Storage</option>
+                        <option value="BGP">BGP</option>
+                        <option value="OSPF">OSPF</option>
+                        <option value="MPLS">MPLS</option>
+                        <option value="QOS">QoS</option>
+                        <option value="OTHER">Other</option>
+                    </select>
+                </div>
+            </div>
+            
+            <div>
+                <label class="block text-sm font-medium text-gray-700 mb-1">Description *</label>
+                <textarea id="description" name="description" required rows="2" placeholder="Describe the health condition being monitored..."
+                    class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-cisco-blue focus:border-transparent"></textarea>
+            </div>
+            
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Metric Type *</label>
+                    <select id="metric_type" name="metric_type" required class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-cisco-blue focus:border-transparent">
+                        <option value="utilization">Utilization</option>
+                        <option value="errors">Errors</option>
+                        <option value="drops">Drops</option>
+                        <option value="temperature">Temperature</option>
+                        <option value="power">Power</option>
+                        <option value="rate">Rate</option>
+                        <option value="count">Count</option>
+                        <option value="latency">Latency</option>
+                        <option value="availability">Availability</option>
+                        <option value="state">State</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Data Source *</label>
+                    <select id="data_source" name="data_source" required class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-cisco-blue focus:border-transparent">
+                        <option value="telemetry">Telemetry (gNMI/MDT)</option>
+                        <option value="snmp">SNMP</option>
+                        <option value="cli">CLI</option>
+                        <option value="api">API</option>
+                        <option value="syslog">Syslog</option>
+                    </select>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Thresholds -->
+        <div class="bg-white rounded-xl shadow-sm p-6 border border-gray-100 space-y-4">
+            <h2 class="text-lg font-semibold text-gray-800">Thresholds</h2>
+            
+            <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Operator</label>
+                    <select id="threshold_operator" name="threshold_operator" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-cisco-blue focus:border-transparent">
+                        <option value=">=">Greater than or equal (>=)</option>
+                        <option value="<=">Less than or equal (<=)</option>
+                        <option value=">">Greater than (>)</option>
+                        <option value="<">Less than (<)</option>
+                        <option value="==">Equal (==)</option>
+                        <option value="!=">Not equal (!=)</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Warning Threshold</label>
+                    <input type="number" id="warning_threshold" name="warning_threshold" step="any" placeholder="e.g., 80" 
+                        class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-cisco-blue focus:border-transparent">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Critical Threshold</label>
+                    <input type="number" id="critical_threshold" name="critical_threshold" step="any" placeholder="e.g., 95" 
+                        class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-cisco-blue focus:border-transparent">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Unit</label>
+                    <input type="text" id="threshold_unit" name="threshold_unit" placeholder="e.g., %, count, Mbps" 
+                        class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-cisco-blue focus:border-transparent">
+                </div>
+            </div>
+            
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Evaluation Interval (seconds)</label>
+                    <input type="number" id="evaluation_interval" name="evaluation_interval" value="300" min="10" 
+                        class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-cisco-blue focus:border-transparent">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Evaluation Window (seconds)</label>
+                    <input type="number" id="evaluation_window" name="evaluation_window" value="300" min="10" 
+                        class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-cisco-blue focus:border-transparent">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Aggregation Method</label>
+                    <select id="aggregation_method" name="aggregation_method" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-cisco-blue focus:border-transparent">
+                        <option value="avg">Average</option>
+                        <option value="max">Maximum</option>
+                        <option value="min">Minimum</option>
+                        <option value="sum">Sum</option>
+                        <option value="last">Last Value</option>
+                        <option value="count">Count</option>
+                        <option value="p95">95th Percentile</option>
+                        <option value="p99">99th Percentile</option>
+                    </select>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Data Collection -->
+        <div class="bg-white rounded-xl shadow-sm p-6 border border-gray-100 space-y-4">
+            <h2 class="text-lg font-semibold text-gray-800">Data Collection</h2>
+            
+            <div>
+                <label class="block text-sm font-medium text-gray-700 mb-1">Telemetry Sensor Paths (one per line)</label>
+                <textarea id="telemetry_paths" name="telemetry_paths" rows="3" placeholder="Cisco-IOS-XR-wdsysmon-fd-oper:system-monitoring/cpu-utilization"
+                    class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-cisco-blue focus:border-transparent font-mono text-sm"></textarea>
+            </div>
+            
+            <div>
+                <label class="block text-sm font-medium text-gray-700 mb-1">SNMP OID Paths (one per line)</label>
+                <textarea id="oid_paths" name="oid_paths" rows="2" placeholder="1.3.6.1.4.1.9.9.109.1.1.1.1.8"
+                    class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-cisco-blue focus:border-transparent font-mono text-sm"></textarea>
+            </div>
+            
+            <div>
+                <label class="block text-sm font-medium text-gray-700 mb-1">CLI Commands (one per line)</label>
+                <textarea id="cli_commands" name="cli_commands" rows="2" placeholder="show processes cpu"
+                    class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-cisco-blue focus:border-transparent font-mono text-sm"></textarea>
+            </div>
+        </div>
+        
+        <!-- Targeting -->
+        <div class="bg-white rounded-xl shadow-sm p-6 border border-gray-100 space-y-4">
+            <h2 class="text-lg font-semibold text-gray-800">Targeting</h2>
+            
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Product IDs (comma separated)</label>
+                    <input type="text" id="product_ids" name="product_ids" placeholder="e.g., 8808-SYS, 8818-SYS" 
+                        class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-cisco-blue focus:border-transparent">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Component</label>
+                    <input type="text" id="component" name="component" placeholder="e.g., RP, LC" 
+                        class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-cisco-blue focus:border-transparent">
+                </div>
+            </div>
+            
+            <div>
+                <label class="block text-sm font-medium text-gray-700 mb-1">Tags (comma separated)</label>
+                <input type="text" id="tags" name="tags" placeholder="e.g., performance, critical, baseline" 
+                    class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-cisco-blue focus:border-transparent">
+            </div>
+        </div>
+        
+        <!-- Actions -->
+        <div class="flex items-center justify-end space-x-4">
+            <a href="/health-rules" class="px-4 py-2 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50 transition-colors">Cancel</a>
+            <button type="submit" class="px-4 py-2 bg-cisco-blue text-white rounded-lg hover:bg-cisco-dark transition-colors">Save Rule</button>
+        </div>
+    </form>
+</div>
+
+{% endblock %}
+
+{% block scripts %}
+<script>
+    const mode = "{{ mode }}";
+    const ruleId = {{ rule_id if rule_id else 'null' }};
+    
+    function getFormData() {
+        return {
+            name: document.getElementById('name').value,
+            description: document.getElementById('description').value,
+            category: document.getElementById('category').value,
+            metric_type: document.getElementById('metric_type').value,
+            data_source: document.getElementById('data_source').value,
+            threshold_operator: document.getElementById('threshold_operator').value,
+            warning_threshold: parseFloat(document.getElementById('warning_threshold').value) || null,
+            critical_threshold: parseFloat(document.getElementById('critical_threshold').value) || null,
+            threshold_unit: document.getElementById('threshold_unit').value || null,
+            evaluation_interval: parseInt(document.getElementById('evaluation_interval').value) || 300,
+            evaluation_window: parseInt(document.getElementById('evaluation_window').value) || 300,
+            aggregation_method: document.getElementById('aggregation_method').value,
+            telemetry_paths: document.getElementById('telemetry_paths').value.split('\n').map(s => s.trim()).filter(s => s),
+            oid_paths: document.getElementById('oid_paths').value.split('\n').map(s => s.trim()).filter(s => s),
+            cli_commands: document.getElementById('cli_commands').value.split('\n').map(s => s.trim()).filter(s => s),
+            product_ids: document.getElementById('product_ids').value.split(',').map(s => s.trim()).filter(s => s),
+            component: document.getElementById('component').value || null,
+            tags: document.getElementById('tags').value.split(',').map(s => s.trim()).filter(s => s)
+        };
+    }
+    
+    async function saveRule() {
+        const data = getFormData();
+        
+        try {
+            let url = '/api/v1/health-rules/';
+            let method = 'POST';
+            
+            if (mode === 'edit' && ruleId) {
+                url = `/api/v1/health-rules/${ruleId}`;
+                method = 'PUT';
+            }
+            
+            const res = await fetch(url, {
+                method: method,
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(data)
+            });
+            
+            if (!res.ok) {
+                const error = await res.json();
+                throw new Error(error.detail || 'Failed to save rule');
+            }
+            
+            window.location.href = '/health-rules';
+        } catch (e) {
+            alert('Error: ' + e.message);
+        }
+    }
+    
+    document.getElementById('rule-form').addEventListener('submit', function(e) {
+        e.preventDefault();
+        saveRule();
+    });
+    
+    // Load existing data if editing
+    if (mode === 'edit' && ruleId) {
+        fetch(`/api/v1/health-rules/${ruleId}`)
+            .then(res => res.json())
+            .then(data => {
+                document.getElementById('name').value = data.name;
+                document.getElementById('description').value = data.description;
+                document.getElementById('category').value = data.category;
+                document.getElementById('metric_type').value = data.metric_type;
+                document.getElementById('data_source').value = data.data_source;
+                document.getElementById('threshold_operator').value = data.threshold_operator;
+                document.getElementById('warning_threshold').value = data.warning_threshold || '';
+                document.getElementById('critical_threshold').value = data.critical_threshold || '';
+                document.getElementById('threshold_unit').value = data.threshold_unit || '';
+                document.getElementById('evaluation_interval').value = data.evaluation_interval;
+                document.getElementById('evaluation_window').value = data.evaluation_window;
+                document.getElementById('aggregation_method').value = data.aggregation_method;
+                document.getElementById('telemetry_paths').value = (data.telemetry_paths || []).join('\n');
+                document.getElementById('oid_paths').value = (data.oid_paths || []).join('\n');
+                document.getElementById('cli_commands').value = (data.cli_commands || []).join('\n');
+                document.getElementById('product_ids').value = (data.product_ids || []).join(', ');
+                document.getElementById('component').value = data.component || '';
+                document.getElementById('tags').value = (data.tags || []).join(', ');
+            })
+            .catch(e => console.error('Error loading rule:', e));
+    }
+</script>
+{% endblock %}

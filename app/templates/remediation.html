@@ -1,0 +1,247 @@
+{% extends "base.html" %}
+
+{% block title %}Remediation Guides - ODIS{% endblock %}
+
+{% block content %}
+<div class="space-y-6">
+    <!-- Header -->
+    <div class="flex items-center justify-between">
+        <div>
+            <h1 class="text-2xl font-bold text-gray-800">Remediation Guides</h1>
+            <p class="text-gray-500">Step-by-step troubleshooting workflows for fault resolution</p>
+        </div>
+        <div class="flex space-x-3">
+            <button onclick="exportAllYaml()" class="inline-flex items-center px-4 py-2 bg-gray-100 text-gray-700 rounded-lg hover:bg-gray-200 transition-colors">
+                <svg class="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/>
+                </svg>
+                Export All (YAML)
+            </button>
+            <a href="/remediation/new" class="inline-flex items-center px-4 py-2 bg-cisco-blue text-white rounded-lg hover:bg-cisco-dark transition-colors">
+                <svg class="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/>
+                </svg>
+                New Guide
+            </a>
+        </div>
+    </div>
+    
+    <!-- Filters -->
+    <div class="bg-white rounded-xl shadow-sm p-4 border border-gray-100">
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <div>
+                <label class="block text-sm font-medium text-gray-700 mb-1">Search</label>
+                <input type="text" id="search" placeholder="Search by overview..." class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-cisco-blue focus:border-transparent">
+            </div>
+            <div>
+                <label class="block text-sm font-medium text-gray-700 mb-1">Filter by Signature</label>
+                <select id="signature-filter" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-cisco-blue focus:border-transparent">
+                    <option value="">All Signatures</option>
+                </select>
+            </div>
+            <div class="flex items-end">
+                <button onclick="loadGuides()" class="w-full px-4 py-2 bg-gray-100 text-gray-700 rounded-lg hover:bg-gray-200 transition-colors">
+                    Apply Filters
+                </button>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Guides Grid -->
+    <div id="guides-container" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+        <div class="col-span-full text-center py-12 text-gray-500">Loading...</div>
+    </div>
+</div>
+
+{% endblock %}
+
+{% block scripts %}
+<script>
+    let signatures = {};
+    
+    async function loadSignatures() {
+        try {
+            const res = await fetch('/api/v1/signatures/?page_size=100');
+            const data = await res.json();
+            const select = document.getElementById('signature-filter');
+            
+            data.items.forEach(sig => {
+                signatures[sig.id] = sig;
+                const option = document.createElement('option');
+                option.value = sig.id;
+                option.textContent = sig.name;
+                select.appendChild(option);
+            });
+        } catch (e) {
+            console.error('Error loading signatures:', e);
+        }
+    }
+    
+    async function loadGuides() {
+        const signatureId = document.getElementById('signature-filter').value;
+        let url = '/api/v1/remediation/';
+        if (signatureId) {
+            url += `?signature_id=${signatureId}`;
+        }
+        
+        try {
+            const res = await fetch(url);
+            const guides = await res.json();
+            
+            const container = document.getElementById('guides-container');
+            
+            if (guides.length === 0) {
+                container.innerHTML = `
+                    <div class="col-span-full bg-white rounded-xl shadow-sm p-8 border border-gray-100 text-center">
+                        <div class="w-16 h-16 bg-gray-100 rounded-full flex items-center justify-center mx-auto mb-4">
+                            <svg class="w-8 h-8 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"/>
+                            </svg>
+                        </div>
+                        <h3 class="text-lg font-medium text-gray-800 mb-2">No Remediation Guides Yet</h3>
+                        <p class="text-gray-500 mb-4">Create your first remediation guide to help engineers troubleshoot faults.</p>
+                        <a href="/remediation/new" class="inline-flex items-center px-4 py-2 bg-cisco-blue text-white rounded-lg hover:bg-cisco-dark transition-colors">
+                            Create Guide
+                        </a>
+                    </div>
+                `;
+            } else {
+                container.innerHTML = guides.map(guide => {
+                    const sig = signatures[guide.signature_id] || { name: 'Unknown', severity: 'UNKNOWN' };
+                    const severityColors = {
+                        'CRITICAL': 'bg-red-100 text-red-800',
+                        'MAJOR': 'bg-orange-100 text-orange-800',
+                        'WARNING': 'bg-yellow-100 text-yellow-800',
+                        'MINOR': 'bg-blue-100 text-blue-800',
+                        'UNKNOWN': 'bg-gray-100 text-gray-800'
+                    };
+                    
+                    // Check for sample CLI outputs
+                    const stepsWithSamples = (guide.steps || []).filter(s => s.sample_cli_output && (s.sample_cli_output.healthy || s.sample_cli_output.faulty)).length;
+                    const hasEscalation = (guide.steps || []).some(s => s.escalation_type);
+                    
+                    return `
+                        <div class="bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden hover:shadow-md transition-shadow">
+                            <div class="p-6 space-y-4">
+                                <div class="flex items-start justify-between">
+                                    <div class="flex-1">
+                                        <span class="px-2 py-1 text-xs font-medium rounded-full ${severityColors[sig.severity]}">${sig.severity}</span>
+                                        <a href="/remediation/${guide.id}" class="block">
+                                            <h3 class="text-lg font-medium text-gray-800 mt-2 hover:text-cisco-blue">${sig.name}</h3>
+                                        </a>
+                                    </div>
+                                </div>
+                                <p class="text-sm text-gray-600 line-clamp-3">${guide.overview}</p>
+                                <div class="flex items-center space-x-4 text-sm text-gray-500">
+                                    <div class="flex items-center">
+                                        <svg class="w-4 h-4 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-3 7h3m-3 4h3m-6-4h.01M9 16h.01"/>
+                                        </svg>
+                                        ${guide.steps?.length || 0} steps
+                                    </div>
+                                    ${stepsWithSamples > 0 ? `
+                                        <div class="flex items-center text-green-600">
+                                            <svg class="w-4 h-4 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 9l3 3-3 3m5 0h3M5 20h14a2 2 0 002-2V6a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/>
+                                            </svg>
+                                            ${stepsWithSamples} sample outputs
+                                        </div>
+                                    ` : ''}
+                                    ${hasEscalation ? '<span class="px-1.5 py-0.5 text-xs font-medium rounded bg-orange-100 text-orange-700">Escalation</span>' : ''}
+                                </div>
+                            </div>
+                            <div class="px-6 py-3 bg-gray-50 border-t border-gray-100 flex justify-between">
+                                <a href="/remediation/${guide.id}" class="text-sm text-gray-600 hover:text-gray-800 font-medium">View</a>
+                                <div class="flex space-x-3">
+                                    <a href="/remediation/${guide.id}/edit" class="text-sm text-cisco-blue hover:text-cisco-dark font-medium">Edit</a>
+                                    <button onclick="deleteGuide(${guide.id})" class="text-sm text-red-600 hover:text-red-800 font-medium">Delete</button>
+                                </div>
+                            </div>
+                        </div>
+                    `;
+                }).join('');
+            }
+        } catch (e) {
+            console.error('Error loading guides:', e);
+        }
+    }
+    
+    async function deleteGuide(id) {
+        if (!confirm('Are you sure you want to delete this remediation guide?')) return;
+        
+        try {
+            await fetch(`/api/v1/remediation/${id}`, { method: 'DELETE' });
+            loadGuides();
+        } catch (e) {
+            console.error('Error deleting guide:', e);
+        }
+    }
+    
+    // Load data on page load
+    loadSignatures().then(() => loadGuides());
+    
+    // YAML export
+    function toYaml(obj, indent = 0) {
+        const spaces = '  '.repeat(indent);
+        let yaml = '';
+        for (const [key, value] of Object.entries(obj)) {
+            if (value === null || value === undefined) continue;
+            if (Array.isArray(value)) {
+                if (value.length === 0) { yaml += `${spaces}${key}: []\n`; }
+                else if (typeof value[0] === 'object') {
+                    yaml += `${spaces}${key}:\n`;
+                    value.forEach(item => { yaml += `${spaces}  - ${toYaml(item, indent + 2).trim().replace(/\n/g, '\n' + spaces + '    ')}\n`; });
+                } else {
+                    yaml += `${spaces}${key}:\n`;
+                    value.forEach(item => { yaml += `${spaces}  - "${item}"\n`; });
+                }
+            } else if (typeof value === 'object') {
+                yaml += `${spaces}${key}:\n${toYaml(value, indent + 1)}`;
+            } else if (typeof value === 'string' && value.includes('\n')) {
+                yaml += `${spaces}${key}: |\n`;
+                value.split('\n').forEach(line => { yaml += `${spaces}  ${line}\n`; });
+            } else if (typeof value === 'string') {
+                yaml += `${spaces}${key}: "${value}"\n`;
+            } else { yaml += `${spaces}${key}: ${value}\n`; }
+        }
+        return yaml;
+    }
+    
+    function formatGuideForExport(item) {
+        return {
+            id: item.id,
+            signature_id: item.signature_id,
+            overview: item.overview,
+            impact: item.impact,
+            steps: item.steps || [],
+            prerequisites: item.prerequisites || [],
+            automation_refs: item.automation_refs || [],
+            created_by: item.created_by || 'CX Fault Intelligence Team',
+            created_date: item.created_at ? item.created_at.split('T')[0] : new Date().toISOString().split('T')[0]
+        };
+    }
+    
+    async function exportAllYaml() {
+        try {
+            const res = await fetch('/api/v1/remediation/');
+            const data = await res.json();
+            let yaml = '# Remediation Guides Export\n# Generated: ' + new Date().toISOString() + '\n\n';
+            data.forEach((item, idx) => {
+                yaml += `# --- Remediation Guide ${idx + 1} ---\n`;
+                yaml += toYaml(formatGuideForExport(item)) + '\n---\n\n';
+            });
+            downloadYaml(yaml, 'remediation_guides_export.yaml');
+        } catch (e) { console.error('Export failed:', e); alert('Failed to export guides'); }
+    }
+    
+    function downloadYaml(content, filename) {
+        const blob = new Blob([content], { type: 'text/yaml' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url; a.download = filename;
+        document.body.appendChild(a); a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+    }
+</script>
+{% endblock %}

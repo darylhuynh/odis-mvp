@@ -1,0 +1,203 @@
+{% extends "base.html" %}
+
+{% block title %}{{ 'Edit' if mode == 'edit' else 'New' }} Diagnostic Parser - ODIS{% endblock %}
+
+{% block content %}
+<div class="max-w-4xl mx-auto space-y-6">
+    <!-- Header -->
+    <div class="flex items-center justify-between">
+        <div>
+            <h1 class="text-2xl font-bold text-gray-800">{{ 'Edit' if mode == 'edit' else 'New' }} Diagnostic Parser</h1>
+            <p class="text-gray-500">Define regex patterns to parse CLI output into structured data</p>
+        </div>
+        <a href="/diagnostic-parsers" class="text-gray-500 hover:text-gray-700">
+            <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
+            </svg>
+        </a>
+    </div>
+    
+    <form id="parser-form" class="space-y-6">
+        <!-- Basic Info -->
+        <div class="bg-white rounded-xl shadow-sm p-6 border border-gray-100">
+            <h2 class="text-lg font-semibold text-gray-800 mb-4">Basic Information</h2>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Parser ID *</label>
+                    <input type="text" id="parser_id" required placeholder="e.g., 3000003" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-cisco-blue focus:border-transparent">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Name *</label>
+                    <input type="text" id="name" required placeholder="e.g., PARSE_MEMORY_SUMMARY" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-cisco-blue focus:border-transparent font-mono">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Version</label>
+                    <input type="text" id="version" value="1.0.0" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-cisco-blue focus:border-transparent">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Input Type *</label>
+                    <select id="input_type" required class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-cisco-blue focus:border-transparent">
+                        <option value="cli_output">CLI Output</option>
+                        <option value="gnmi_response">gNMI Response</option>
+                        <option value="snmp_response">SNMP Response</option>
+                        <option value="file">File Content</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Source Format *</label>
+                    <select id="source_format" required class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-cisco-blue focus:border-transparent">
+                        <option value="text">Text</option>
+                        <option value="json">JSON</option>
+                        <option value="xml">XML</option>
+                        <option value="csv">CSV</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">OS Types</label>
+                    <input type="text" id="os_types" placeholder="IOS-XR, NX-OS (comma-separated)" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-cisco-blue focus:border-transparent">
+                </div>
+            </div>
+            <div class="mt-4">
+                <label class="block text-sm font-medium text-gray-700 mb-1">Description *</label>
+                <textarea id="description" required rows="3" placeholder="Describe what this parser extracts..." class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-cisco-blue focus:border-transparent"></textarea>
+            </div>
+        </div>
+        
+        <!-- Regex Patterns -->
+        <div class="bg-white rounded-xl shadow-sm p-6 border border-gray-100">
+            <div class="flex items-center justify-between mb-4">
+                <h2 class="text-lg font-semibold text-gray-800">Regex Patterns</h2>
+                <button type="button" onclick="addPattern()" class="inline-flex items-center px-3 py-1 bg-cisco-blue text-white text-sm rounded-lg hover:bg-cisco-dark">
+                    <svg class="w-4 h-4 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg>
+                    Add Pattern
+                </button>
+            </div>
+            <div id="patterns-container" class="space-y-4">
+                <!-- Patterns will be added here -->
+            </div>
+        </div>
+        
+        <!-- Tags -->
+        <div class="bg-white rounded-xl shadow-sm p-6 border border-gray-100">
+            <h2 class="text-lg font-semibold text-gray-800 mb-4">Tags</h2>
+            <input type="text" id="tags" placeholder="memory, parser, ios-xr (comma-separated)" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-cisco-blue focus:border-transparent">
+        </div>
+        
+        <!-- Actions -->
+        <div class="flex justify-end space-x-4">
+            <a href="/diagnostic-parsers" class="px-6 py-2 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50">Cancel</a>
+            <button type="submit" class="px-6 py-2 bg-cisco-blue text-white rounded-lg hover:bg-cisco-dark">Save Parser</button>
+        </div>
+    </form>
+</div>
+
+{% endblock %}
+
+{% block scripts %}
+<script>
+    let patternCount = 0;
+    
+    function addPattern() {
+        const container = document.getElementById('patterns-container');
+        const idx = patternCount++;
+        
+        const html = `
+        <div class="bg-gray-50 rounded-lg p-4 border border-gray-200" id="pattern-item-${idx}">
+            <div class="flex justify-between items-start mb-3">
+                <h4 class="font-medium text-gray-700">Pattern #${idx + 1}</h4>
+                <button type="button" onclick="removePattern(${idx})" class="text-red-500 hover:text-red-700">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+                </button>
+            </div>
+            <div class="grid grid-cols-1 md:grid-cols-4 gap-3">
+                <div>
+                    <label class="block text-xs font-medium text-gray-600 mb-1">Field Name *</label>
+                    <input type="text" name="pat_name_${idx}" required placeholder="e.g., memory_used" class="w-full px-2 py-1.5 text-sm border border-gray-300 rounded">
+                </div>
+                <div>
+                    <label class="block text-xs font-medium text-gray-600 mb-1">Type</label>
+                    <select name="pat_type_${idx}" class="w-full px-2 py-1.5 text-sm border border-gray-300 rounded">
+                        <option value="string">String</option>
+                        <option value="float">Float</option>
+                        <option value="int">Integer</option>
+                        <option value="bool">Boolean</option>
+                        <option value="list">List</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-xs font-medium text-gray-600 mb-1">Required</label>
+                    <select name="pat_required_${idx}" class="w-full px-2 py-1.5 text-sm border border-gray-300 rounded">
+                        <option value="false">No</option>
+                        <option value="true">Yes</option>
+                    </select>
+                </div>
+                <div></div>
+                <div class="md:col-span-4">
+                    <label class="block text-xs font-medium text-gray-600 mb-1">Regex Pattern *</label>
+                    <input type="text" name="pat_pattern_${idx}" required placeholder="Memory Used:\\s+(?P<memory_used>\\d+)\\s+MB" class="w-full px-2 py-1.5 text-sm border border-gray-300 rounded font-mono">
+                    <p class="text-xs text-gray-500 mt-1">Use named capture groups: (?P&lt;name&gt;pattern)</p>
+                </div>
+            </div>
+        </div>
+        `;
+        container.insertAdjacentHTML('beforeend', html);
+    }
+    
+    function removePattern(idx) {
+        document.getElementById(`pattern-item-${idx}`).remove();
+    }
+    
+    document.getElementById('parser-form').addEventListener('submit', async function(e) {
+        e.preventDefault();
+        
+        // Gather patterns
+        const patterns = [];
+        document.querySelectorAll('[id^="pattern-item-"]').forEach((item) => {
+            const idx = item.id.split('-').pop();
+            const pattern = {
+                name: document.querySelector(`[name="pat_name_${idx}"]`)?.value || '',
+                pattern: document.querySelector(`[name="pat_pattern_${idx}"]`)?.value || '',
+                type: document.querySelector(`[name="pat_type_${idx}"]`)?.value || 'string',
+                required: document.querySelector(`[name="pat_required_${idx}"]`)?.value === 'true'
+            };
+            if (pattern.name && pattern.pattern) patterns.push(pattern);
+        });
+        
+        const data = {
+            parser_id: document.getElementById('parser_id').value,
+            name: document.getElementById('name').value,
+            version: document.getElementById('version').value || '1.0.0',
+            description: document.getElementById('description').value,
+            input_type: document.getElementById('input_type').value,
+            source_format: document.getElementById('source_format').value,
+            os_types: document.getElementById('os_types').value.split(',').map(s => s.trim()).filter(s => s),
+            parser: { type: 'regex', regex: { patterns: patterns } },
+            output_schema: patterns.map(p => ({ name: p.name, type: p.type, description: `Extracted ${p.name}` })),
+            validation: { required_fields: patterns.filter(p => p.required).map(p => p.name), type_checks: true },
+            tags: document.getElementById('tags').value.split(',').map(s => s.trim()).filter(s => s)
+        };
+        
+        try {
+            const url = '{{ "/api/v1/diagnostic-parsers/" + (parser_id|string) if mode == "edit" else "/api/v1/diagnostic-parsers/" }}';
+            const method = '{{ "PUT" if mode == "edit" else "POST" }}';
+            const res = await fetch(url, {
+                method: method,
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(data)
+            });
+            
+            if (res.ok) {
+                window.location.href = '/diagnostic-parsers';
+            } else {
+                const err = await res.json();
+                alert('Error: ' + (err.detail || JSON.stringify(err)));
+            }
+        } catch (e) {
+            alert('Error saving: ' + e.message);
+        }
+    });
+    
+    // Add initial pattern
+    addPattern();
+</script>
+{% endblock %}

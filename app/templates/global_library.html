@@ -1,0 +1,439 @@
+{% extends "base.html" %}
+
+{% block title %}Global IC Library - ODIS{% endblock %}
+
+{% block content %}
+<div class="space-y-6">
+    <!-- Header -->
+    <div class="flex items-center justify-between">
+        <div>
+            <h1 class="text-2xl font-bold text-gray-800">Global IC Library</h1>
+            <p class="text-gray-500">Browse and import intelligence content from the cross-tenant knowledge base</p>
+        </div>
+        <div class="flex items-center space-x-2">
+            <span class="px-3 py-1 bg-green-100 text-green-700 rounded-full text-sm font-medium flex items-center">
+                <span class="w-2 h-2 bg-green-500 rounded-full mr-2 animate-pulse"></span>
+                Connected to Global Hub
+            </span>
+        </div>
+    </div>
+    
+    <!-- Stats Cards -->
+    <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
+        <div class="bg-white rounded-xl p-4 shadow-sm border border-gray-100">
+            <div class="flex items-center justify-between">
+                <div>
+                    <p class="text-sm text-gray-500">Total Global ICs</p>
+                    <p class="text-2xl font-bold text-gray-800" id="stat-total">--</p>
+                </div>
+                <div class="w-12 h-12 bg-purple-100 rounded-lg flex items-center justify-center">
+                    <svg class="w-6 h-6 text-purple-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10"/>
+                    </svg>
+                </div>
+            </div>
+        </div>
+        
+        <div class="bg-white rounded-xl p-4 shadow-sm border border-gray-100">
+            <div class="flex items-center justify-between">
+                <div>
+                    <p class="text-sm text-gray-500">Contributing Tenants</p>
+                    <p class="text-2xl font-bold text-gray-800" id="stat-tenants">--</p>
+                </div>
+                <div class="w-12 h-12 bg-blue-100 rounded-lg flex items-center justify-center">
+                    <svg class="w-6 h-6 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z"/>
+                    </svg>
+                </div>
+            </div>
+        </div>
+        
+        <div class="bg-white rounded-xl p-4 shadow-sm border border-gray-100">
+            <div class="flex items-center justify-between">
+                <div>
+                    <p class="text-sm text-gray-500">Your Imports</p>
+                    <p class="text-2xl font-bold text-gray-800" id="stat-imports">--</p>
+                </div>
+                <div class="w-12 h-12 bg-green-100 rounded-lg flex items-center justify-center">
+                    <svg class="w-6 h-6 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/>
+                    </svg>
+                </div>
+            </div>
+        </div>
+        
+        <div class="bg-white rounded-xl p-4 shadow-sm border border-gray-100">
+            <div class="flex items-center justify-between">
+                <div>
+                    <p class="text-sm text-gray-500">Your Contributions</p>
+                    <p class="text-2xl font-bold text-gray-800" id="stat-contributions">--</p>
+                </div>
+                <div class="w-12 h-12 bg-orange-100 rounded-lg flex items-center justify-center">
+                    <svg class="w-6 h-6 text-orange-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"/>
+                    </svg>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Search and Filters -->
+    <div class="bg-white rounded-xl shadow-sm border border-gray-100 p-4">
+        <div class="flex flex-col md:flex-row gap-4">
+            <div class="flex-1 relative">
+                <input type="text" id="search-input" placeholder="Search global ICs by name, description, tags..." 
+                    class="w-full pl-10 pr-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent"
+                    oninput="filterLibrary()">
+                <svg class="w-5 h-5 text-gray-400 absolute left-3 top-2.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
+                </svg>
+            </div>
+            
+            <select id="filter-type" class="px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500" onchange="filterLibrary()">
+                <option value="">All Types</option>
+                <option value="signature">Fault Signatures</option>
+                <option value="remediation">Remediation Guides</option>
+                <option value="workflow">Repair Workflows</option>
+                <option value="health_rule">Health Check Rules</option>
+            </select>
+            
+            <select id="filter-severity" class="px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500" onchange="filterLibrary()">
+                <option value="">All Severities</option>
+                <option value="CRITICAL">Critical</option>
+                <option value="MAJOR">Major</option>
+                <option value="WARNING">Warning</option>
+                <option value="MINOR">Minor</option>
+            </select>
+            
+            <select id="filter-component" class="px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500" onchange="filterLibrary()">
+                <option value="">All Components</option>
+                <option value="FAN">Fan</option>
+                <option value="PSU">PSU</option>
+                <option value="OPTICS">Optics</option>
+                <option value="LINECARD">Linecard</option>
+                <option value="FABRIC">Fabric</option>
+                <option value="CPU">CPU</option>
+                <option value="MEMORY">Memory</option>
+            </select>
+        </div>
+    </div>
+    
+    <!-- Library Grid -->
+    <div id="library-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+        <!-- Cards will be populated here -->
+    </div>
+    
+    <!-- Empty State -->
+    <div id="empty-state" class="hidden text-center py-12">
+        <svg class="w-16 h-16 text-gray-300 mx-auto mb-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9.172 16.172a4 4 0 015.656 0M9 10h.01M15 10h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
+        </svg>
+        <p class="text-gray-500">No matching ICs found</p>
+        <p class="text-sm text-gray-400">Try adjusting your search or filters</p>
+    </div>
+</div>
+
+<!-- Import Modal -->
+<div id="import-modal" class="hidden fixed inset-0 bg-black bg-opacity-50 z-50 flex items-center justify-center">
+    <div class="bg-white rounded-xl shadow-2xl max-w-2xl w-full mx-4 max-h-[80vh] overflow-hidden">
+        <div class="p-6 border-b border-gray-200">
+            <div class="flex items-center justify-between">
+                <h3 class="text-lg font-semibold text-gray-800">Import IC</h3>
+                <button onclick="closeImportModal()" class="text-gray-400 hover:text-gray-600">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
+                    </svg>
+                </button>
+            </div>
+        </div>
+        <div id="import-modal-content" class="p-6 overflow-y-auto max-h-[60vh]">
+            <!-- Content will be populated here -->
+        </div>
+        <div class="p-6 border-t border-gray-200 flex justify-end space-x-3">
+            <button onclick="closeImportModal()" class="px-4 py-2 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50">Cancel</button>
+            <button onclick="confirmImport()" class="px-4 py-2 bg-purple-600 text-white rounded-lg hover:bg-purple-700">Import to My Tenant</button>
+        </div>
+    </div>
+</div>
+
+{% endblock %}
+
+{% block scripts %}
+<script>
+    // Comprehensive Global IC Library (simulating cross-tenant learning)
+    const globalLibrary = [
+        // Fault Signatures
+        { id: 'g1', type: 'signature', name: 'PSU_OVER_TEMPERATURE_FAULT', severity: 'CRITICAL', component: 'PSU', 
+          description: 'Detects PSU over-temperature conditions that may indicate imminent hardware failure. Validated across 8000/9000 series platforms.',
+          tags: ['psu', 'thermal', 'hardware'], tenant: 'Global', usage_count: 156, rating: 4.8 },
+        { id: 'g2', type: 'signature', name: 'FABRIC_LINK_DEGRADATION', severity: 'MAJOR', component: 'FABRIC',
+          description: 'Monitors fabric interconnect link quality and detects early signs of degradation before complete failure.',
+          tags: ['fabric', 'link', 'performance'], tenant: 'Global', usage_count: 89, rating: 4.5 },
+        { id: 'g3', type: 'signature', name: 'MEMORY_ECC_UNCORRECTABLE', severity: 'CRITICAL', component: 'MEMORY',
+          description: 'Tracks uncorrectable memory errors that require immediate attention to prevent data corruption.',
+          tags: ['memory', 'hardware', 'ecc'], tenant: 'Global', usage_count: 234, rating: 4.9 },
+        { id: 'g4', type: 'signature', name: 'OPTICS_RX_POWER_LOW', severity: 'WARNING', component: 'OPTICS',
+          description: 'Monitors optical transceiver RX power levels approaching threshold limits.',
+          tags: ['optics', 'transceiver', 'signal'], tenant: 'Global', usage_count: 312, rating: 4.7 },
+        { id: 'g5', type: 'signature', name: 'FAN_TRAY_SPEED_ANOMALY', severity: 'MAJOR', component: 'FAN',
+          description: 'Detects fan tray speed deviations that may indicate bearing wear or obstruction.',
+          tags: ['fan', 'thermal', 'hardware'], tenant: 'Global', usage_count: 178, rating: 4.6 },
+        { id: 'g6', type: 'signature', name: 'BGP_SESSION_FLAPPING', severity: 'MAJOR', component: 'SOFTWARE',
+          description: 'Identifies unstable BGP peer sessions with configurable flap detection thresholds.',
+          tags: ['bgp', 'routing', 'protocol'], tenant: 'Global', usage_count: 445, rating: 4.8 },
+        { id: 'g7', type: 'signature', name: 'LINECARD_CPU_HIGH', severity: 'WARNING', component: 'LINECARD',
+          description: 'Monitors linecard CPU utilization and alerts when sustained high usage is detected.',
+          tags: ['linecard', 'cpu', 'performance'], tenant: 'Global', usage_count: 267, rating: 4.4 },
+        { id: 'g8', type: 'signature', name: 'ISIS_ADJACENCY_DOWN', severity: 'CRITICAL', component: 'SOFTWARE',
+          description: 'Detects IS-IS adjacency failures that may impact network convergence.',
+          tags: ['isis', 'routing', 'adjacency'], tenant: 'Global', usage_count: 189, rating: 4.7 },
+        
+        // Remediation Guides
+        { id: 'r1', type: 'remediation', name: 'Fan Tray Hot-Swap Procedure', steps: 5, component: 'FAN',
+          description: 'Complete step-by-step guide for safely hot-swapping fan trays without service impact.',
+          tags: ['fan', 'replacement', 'hardware'], tenant: 'Global', usage_count: 423, rating: 4.9 },
+        { id: 'r2', type: 'remediation', name: 'Optics Troubleshooting Guide', steps: 8, component: 'OPTICS',
+          description: 'Comprehensive diagnostics flow for optical transceiver issues including DOM readings analysis.',
+          tags: ['optics', 'troubleshooting', 'dom'], tenant: 'Global', usage_count: 567, rating: 4.8 },
+        { id: 'r3', type: 'remediation', name: 'PSU Failure Recovery', steps: 6, component: 'PSU',
+          description: 'Procedures for PSU failure diagnosis and safe replacement in redundant configurations.',
+          tags: ['psu', 'power', 'redundancy'], tenant: 'Global', usage_count: 234, rating: 4.7 },
+        { id: 'r4', type: 'remediation', name: 'BGP Troubleshooting Playbook', steps: 12, component: 'SOFTWARE',
+          description: 'Systematic approach to diagnosing and resolving BGP peering and route issues.',
+          tags: ['bgp', 'routing', 'troubleshooting'], tenant: 'Global', usage_count: 789, rating: 4.9 },
+        
+        // Repair Workflows
+        { id: 'w1', type: 'workflow', name: 'Linecard Reset Automation', steps: 4, component: 'LINECARD',
+          description: 'Automated workflow for safe linecard power cycle with pre/post verification.',
+          tags: ['linecard', 'automation', 'reset'], tenant: 'Global', usage_count: 156, rating: 4.5 },
+        { id: 'w2', type: 'workflow', name: 'Memory Diagnostics Workflow', steps: 6, component: 'MEMORY',
+          description: 'Automated memory health check and error pattern analysis workflow.',
+          tags: ['memory', 'diagnostics', 'automation'], tenant: 'Global', usage_count: 98, rating: 4.6 },
+        
+        // Health Check Rules
+        { id: 'h1', type: 'health_rule', name: 'Thermal Zone Health Check', component: 'CHASSIS',
+          description: 'Validates thermal sensor readings across all chassis zones against expected thresholds.',
+          tags: ['thermal', 'health', 'sensors'], tenant: 'Global', usage_count: 312, rating: 4.8 },
+        { id: 'h2', type: 'health_rule', name: 'Interface Error Rate Check', component: 'INTERFACE',
+          description: 'Monitors interface error counters and calculates error rates for trend analysis.',
+          tags: ['interface', 'errors', 'counters'], tenant: 'Global', usage_count: 456, rating: 4.7 },
+    ];
+    
+    let selectedIC = null;
+    
+    function getTypeColor(type) {
+        switch(type) {
+            case 'signature': return 'bg-orange-100 text-orange-700';
+            case 'remediation': return 'bg-green-100 text-green-700';
+            case 'workflow': return 'bg-purple-100 text-purple-700';
+            case 'health_rule': return 'bg-blue-100 text-blue-700';
+            default: return 'bg-gray-100 text-gray-700';
+        }
+    }
+    
+    function getTypeLabel(type) {
+        switch(type) {
+            case 'signature': return 'Fault Signature';
+            case 'remediation': return 'Remediation Guide';
+            case 'workflow': return 'Repair Workflow';
+            case 'health_rule': return 'Health Rule';
+            default: return type;
+        }
+    }
+    
+    function getSeverityColor(severity) {
+        switch(severity) {
+            case 'CRITICAL': return 'bg-red-100 text-red-700';
+            case 'MAJOR': return 'bg-orange-100 text-orange-700';
+            case 'WARNING': return 'bg-yellow-100 text-yellow-700';
+            case 'MINOR': return 'bg-blue-100 text-blue-700';
+            default: return 'bg-gray-100 text-gray-700';
+        }
+    }
+    
+    function renderLibrary(items) {
+        const grid = document.getElementById('library-grid');
+        const emptyState = document.getElementById('empty-state');
+        
+        if (items.length === 0) {
+            grid.classList.add('hidden');
+            emptyState.classList.remove('hidden');
+            return;
+        }
+        
+        grid.classList.remove('hidden');
+        emptyState.classList.add('hidden');
+        
+        grid.innerHTML = items.map(item => `
+            <div class="bg-white rounded-xl shadow-sm border border-gray-100 p-4 hover:shadow-md transition-shadow cursor-pointer" onclick="showImportModal('${item.id}')">
+                <div class="flex items-start justify-between mb-3">
+                    <span class="px-2 py-1 text-xs font-medium rounded ${getTypeColor(item.type)}">${getTypeLabel(item.type)}</span>
+                    ${item.severity ? `<span class="px-2 py-1 text-xs font-medium rounded ${getSeverityColor(item.severity)}">${item.severity}</span>` : ''}
+                </div>
+                <h3 class="font-semibold text-gray-800 mb-2">${item.name}</h3>
+                <p class="text-sm text-gray-500 mb-3 line-clamp-2">${item.description}</p>
+                <div class="flex flex-wrap gap-1 mb-3">
+                    ${item.tags.map(tag => `<span class="px-2 py-0.5 bg-gray-100 text-gray-600 text-xs rounded">${tag}</span>`).join('')}
+                </div>
+                <div class="flex items-center justify-between text-sm">
+                    <div class="flex items-center text-gray-500">
+                        <svg class="w-4 h-4 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/>
+                        </svg>
+                        ${item.usage_count} imports
+                    </div>
+                    <div class="flex items-center text-yellow-500">
+                        <svg class="w-4 h-4 mr-1" fill="currentColor" viewBox="0 0 24 24">
+                            <path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/>
+                        </svg>
+                        ${item.rating}
+                    </div>
+                </div>
+            </div>
+        `).join('');
+    }
+    
+    function filterLibrary() {
+        const search = document.getElementById('search-input').value.toLowerCase();
+        const type = document.getElementById('filter-type').value;
+        const severity = document.getElementById('filter-severity').value;
+        const component = document.getElementById('filter-component').value;
+        
+        let filtered = globalLibrary;
+        
+        if (search) {
+            filtered = filtered.filter(item => 
+                item.name.toLowerCase().includes(search) ||
+                item.description.toLowerCase().includes(search) ||
+                item.tags.some(t => t.toLowerCase().includes(search))
+            );
+        }
+        
+        if (type) {
+            filtered = filtered.filter(item => item.type === type);
+        }
+        
+        if (severity) {
+            filtered = filtered.filter(item => item.severity === severity);
+        }
+        
+        if (component) {
+            filtered = filtered.filter(item => item.component === component);
+        }
+        
+        renderLibrary(filtered);
+    }
+    
+    function showImportModal(id) {
+        selectedIC = globalLibrary.find(item => item.id === id);
+        if (!selectedIC) return;
+        
+        const content = document.getElementById('import-modal-content');
+        content.innerHTML = `
+            <div class="space-y-4">
+                <div class="flex items-center justify-between">
+                    <span class="px-2 py-1 text-sm font-medium rounded ${getTypeColor(selectedIC.type)}">${getTypeLabel(selectedIC.type)}</span>
+                    ${selectedIC.severity ? `<span class="px-2 py-1 text-sm font-medium rounded ${getSeverityColor(selectedIC.severity)}">${selectedIC.severity}</span>` : ''}
+                </div>
+                <h3 class="text-xl font-semibold text-gray-800">${selectedIC.name}</h3>
+                <p class="text-gray-600">${selectedIC.description}</p>
+                
+                <div class="grid grid-cols-2 gap-4 py-4 border-y border-gray-200">
+                    <div>
+                        <p class="text-sm text-gray-500">Component</p>
+                        <p class="font-medium">${selectedIC.component || 'N/A'}</p>
+                    </div>
+                    <div>
+                        <p class="text-sm text-gray-500">Global Usage</p>
+                        <p class="font-medium">${selectedIC.usage_count} imports</p>
+                    </div>
+                    <div>
+                        <p class="text-sm text-gray-500">Rating</p>
+                        <p class="font-medium flex items-center">
+                            <svg class="w-4 h-4 text-yellow-500 mr-1" fill="currentColor" viewBox="0 0 24 24">
+                                <path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/>
+                            </svg>
+                            ${selectedIC.rating}/5.0
+                        </p>
+                    </div>
+                    <div>
+                        <p class="text-sm text-gray-500">Source</p>
+                        <p class="font-medium">${selectedIC.tenant}</p>
+                    </div>
+                </div>
+                
+                <div>
+                    <p class="text-sm text-gray-500 mb-2">Tags</p>
+                    <div class="flex flex-wrap gap-2">
+                        ${selectedIC.tags.map(tag => `<span class="px-3 py-1 bg-gray-100 text-gray-700 rounded-full text-sm">${tag}</span>`).join('')}
+                    </div>
+                </div>
+                
+                <div class="bg-purple-50 border border-purple-200 rounded-lg p-4">
+                    <div class="flex items-start space-x-3">
+                        <svg class="w-5 h-5 text-purple-600 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                        </svg>
+                        <div>
+                            <p class="font-medium text-purple-800">Import Note</p>
+                            <p class="text-sm text-purple-600">This IC will be copied to your tenant. You can customize it after import.</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        `;
+        
+        document.getElementById('import-modal').classList.remove('hidden');
+    }
+    
+    function closeImportModal() {
+        document.getElementById('import-modal').classList.add('hidden');
+        selectedIC = null;
+    }
+    
+    function confirmImport() {
+        if (!selectedIC) return;
+        
+        // Store import data and navigate to appropriate form
+        sessionStorage.setItem('importedIC', JSON.stringify({
+            name: selectedIC.name + '_COPY',
+            severity: selectedIC.severity,
+            description: selectedIC.description,
+            component: selectedIC.component,
+            tags: selectedIC.tags
+        }));
+        
+        closeImportModal();
+        
+        // Navigate based on type
+        switch(selectedIC.type) {
+            case 'signature':
+                window.location.href = '/signatures/new';
+                break;
+            case 'remediation':
+                window.location.href = '/remediation/new';
+                break;
+            case 'workflow':
+                window.location.href = '/workflows/new';
+                break;
+            case 'health_rule':
+                window.location.href = '/health-check-rules/new';
+                break;
+            default:
+                alert('Import for this type is not yet supported');
+        }
+    }
+    
+    // Initialize
+    document.addEventListener('DOMContentLoaded', function() {
+        // Update stats
+        document.getElementById('stat-total').textContent = globalLibrary.length;
+        document.getElementById('stat-tenants').textContent = '47';
+        document.getElementById('stat-imports').textContent = '12';
+        document.getElementById('stat-contributions').textContent = '3';
+        
+        // Render library
+        renderLibrary(globalLibrary);
+    });
+</script>
+{% endblock %}

@@ -1,0 +1,2009 @@
+{% extends "base.html" %}
+
+{% block title %}ODIS - Health Analytics Dashboard{% endblock %}
+
+{% block content %}
+<div class="max-w-7xl mx-auto" id="dashboard-container">
+    <!-- Header -->
+    <div class="mb-6 flex items-center justify-between">
+        <div>
+            <h1 class="text-2xl font-bold text-gray-900">Health Analytics Platform</h1>
+            <p class="text-gray-600 mt-1">Proactive risk management, lifecycle intelligence, and security posture</p>
+        </div>
+        <div class="flex items-center space-x-3">
+            <select id="time-range" class="px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-cisco-blue" onchange="updateDashboard()">
+                <option value="24h">Last 24 Hours</option>
+                <option value="7d" selected>Last 7 Days</option>
+                <option value="30d">Last 30 Days</option>
+                <option value="90d">Last 90 Days</option>
+            </select>
+            
+            <!-- Edit Mode Toggle -->
+            <button onclick="toggleEditMode()" id="edit-mode-btn" class="px-4 py-2 border border-gray-300 bg-white text-gray-700 rounded-lg hover:bg-gray-50 flex items-center space-x-2">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/>
+                </svg>
+                <span>Customize</span>
+            </button>
+            
+            <button onclick="refreshDashboard()" class="px-4 py-2 bg-cisco-blue text-white rounded-lg hover:bg-blue-600 flex items-center space-x-2">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/>
+                </svg>
+                <span>Refresh</span>
+            </button>
+        </div>
+    </div>
+    
+    <!-- Edit Mode Banner -->
+    <div id="edit-banner" class="hidden mb-4 bg-gradient-to-r from-purple-600 to-indigo-600 rounded-xl p-4 text-white flex items-center justify-between">
+        <div class="flex items-center space-x-3">
+            <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/>
+            </svg>
+            <div>
+                <p class="font-semibold">Dashboard Customization Mode</p>
+                <p class="text-sm text-purple-200">Add, remove, or configure panels. Drag to reorder. Click "Done" when finished.</p>
+            </div>
+        </div>
+        <div class="flex items-center space-x-2">
+            <button onclick="resetDashboard()" class="px-3 py-1.5 bg-white/20 hover:bg-white/30 rounded-lg text-sm font-medium">Reset to Default</button>
+            <button onclick="saveDashboard()" class="px-3 py-1.5 bg-white text-purple-600 rounded-lg text-sm font-medium hover:bg-purple-50">Save & Done</button>
+        </div>
+    </div>
+    
+    <!-- Tab Navigation -->
+    <div class="bg-white rounded-t-xl shadow-sm border-b border-gray-200 mb-0 flex items-center justify-between">
+        <nav class="flex space-x-1 px-4" aria-label="Tabs">
+            <button onclick="switchTab('overview')" id="tab-overview" class="tab-btn px-4 py-3 text-sm font-medium border-b-2 border-cisco-blue text-cisco-blue">
+                Fleet Overview
+            </button>
+            <button onclick="switchTab('lifecycle')" id="tab-lifecycle" class="tab-btn px-4 py-3 text-sm font-medium border-b-2 border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300">
+                Lifecycle Risk (EoX)
+            </button>
+            <button onclick="switchTab('security')" id="tab-security" class="tab-btn px-4 py-3 text-sm font-medium border-b-2 border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300">
+                Security Advisories
+            </button>
+            <button onclick="switchTab('profiles')" id="tab-profiles" class="tab-btn px-4 py-3 text-sm font-medium border-b-2 border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300">
+                Device Profiles
+            </button>
+            <button onclick="switchTab('custom')" id="tab-custom" class="tab-btn px-4 py-3 text-sm font-medium border-b-2 border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300">
+                <span class="flex items-center space-x-1">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6v6m0 0v6m0-6h6m-6 0H6"/>
+                    </svg>
+                    <span>My Dashboard</span>
+                </span>
+            </button>
+        </nav>
+        
+        <!-- Add Tab Button (Edit Mode Only) -->
+        <button id="add-tab-btn" onclick="addNewTab()" class="hidden mr-4 px-3 py-1.5 text-sm text-purple-600 hover:bg-purple-50 rounded-lg border border-purple-300 border-dashed">
+            + Add Tab
+        </button>
+    </div>
+    
+    <!-- Tab Content: Fleet Overview -->
+    <div id="content-overview" class="tab-content">
+        <div id="overview-panels" class="space-y-6">
+            <!-- Panel: Fleet Health Score -->
+            <div class="panel-wrapper" data-panel-id="fleet-health-score">
+                <div class="panel-controls hidden absolute -top-2 -right-2 z-10 flex space-x-1">
+                    <button onclick="configurePanel('fleet-health-score')" class="p-1.5 bg-white shadow rounded-full hover:bg-gray-100" title="Configure">
+                        <svg class="w-4 h-4 text-gray-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/>
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/>
+                        </svg>
+                    </button>
+                    <button onclick="movePanel('fleet-health-score', 'up')" class="p-1.5 bg-white shadow rounded-full hover:bg-gray-100" title="Move Up">
+                        <svg class="w-4 h-4 text-gray-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 15l7-7 7 7"/>
+                        </svg>
+                    </button>
+                    <button onclick="movePanel('fleet-health-score', 'down')" class="p-1.5 bg-white shadow rounded-full hover:bg-gray-100" title="Move Down">
+                        <svg class="w-4 h-4 text-gray-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/>
+                        </svg>
+                    </button>
+                    <button onclick="removePanel('fleet-health-score')" class="p-1.5 bg-red-500 shadow rounded-full hover:bg-red-600" title="Remove">
+                        <svg class="w-4 h-4 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
+                        </svg>
+                    </button>
+                </div>
+                
+                <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                    <div class="lg:col-span-1 bg-gradient-to-br from-cisco-dark to-cisco-blue rounded-xl shadow-lg p-6 text-white">
+                        <h3 class="text-lg font-semibold opacity-90 mb-4">Overall Fleet Health Score</h3>
+                        <div class="flex items-center justify-center">
+                            <div class="relative w-40 h-40">
+                                <svg class="w-full h-full transform -rotate-90" viewBox="0 0 100 100">
+                                    <circle cx="50" cy="50" r="45" fill="none" stroke="rgba(255,255,255,0.2)" stroke-width="10"/>
+                                    <circle id="health-ring" cx="50" cy="50" r="45" fill="none" stroke="url(#health-gradient)" stroke-width="10" 
+                                        stroke-linecap="round" stroke-dasharray="283" stroke-dashoffset="56"/>
+                                    <defs>
+                                        <linearGradient id="health-gradient" x1="0%" y1="0%" x2="100%" y2="0%">
+                                            <stop offset="0%" style="stop-color:#10B981"/>
+                                            <stop offset="100%" style="stop-color:#34D399"/>
+                                        </linearGradient>
+                                    </defs>
+                                </svg>
+                                <div class="absolute inset-0 flex flex-col items-center justify-center">
+                                    <span class="text-4xl font-bold" id="health-score">72</span>
+                                    <span class="text-sm opacity-75">/ 100</span>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="mt-4 text-center">
+                            <p class="text-yellow-200 text-sm">↓ 8 points due to EoX risk</p>
+                        </div>
+                    </div>
+                    
+                    <div class="lg:col-span-2 bg-white rounded-xl shadow-lg p-6">
+                        <h3 class="text-lg font-semibold text-gray-800 mb-4">Risk Factor Breakdown</h3>
+                        <div class="grid grid-cols-4 gap-4">
+                            <div class="text-center p-4 bg-green-50 rounded-lg">
+                                <div class="text-2xl font-bold text-green-600">124</div>
+                                <div class="text-sm text-green-700">Healthy</div>
+                                <div class="text-xs text-green-500 mt-1">No Issues</div>
+                            </div>
+                            <div class="text-center p-4 bg-orange-50 rounded-lg border-2 border-orange-200">
+                                <div class="text-2xl font-bold text-orange-600">18</div>
+                                <div class="text-sm text-orange-700">EoX Risk</div>
+                                <div class="text-xs text-orange-500 mt-1">Lifecycle</div>
+                            </div>
+                            <div class="text-center p-4 bg-red-50 rounded-lg border-2 border-red-200">
+                                <div class="text-2xl font-bold text-red-600">12</div>
+                                <div class="text-sm text-red-700">PSIRT Affected</div>
+                                <div class="text-xs text-red-500 mt-1">Security</div>
+                            </div>
+                            <div class="text-center p-4 bg-purple-50 rounded-lg">
+                                <div class="text-2xl font-bold text-purple-600">6</div>
+                                <div class="text-sm text-purple-700">Field Notices</div>
+                                <div class="text-xs text-purple-500 mt-1">Advisories</div>
+                            </div>
+                        </div>
+                        <div class="mt-4">
+                            <div class="flex justify-between text-xs text-gray-500 mb-1">
+                                <span>Risk Distribution</span>
+                                <span>160 total devices</span>
+                            </div>
+                            <div class="h-4 bg-gray-200 rounded-full overflow-hidden flex">
+                                <div class="bg-green-500 h-full" style="width: 77.5%"></div>
+                                <div class="bg-orange-500 h-full" style="width: 11.25%"></div>
+                                <div class="bg-red-500 h-full" style="width: 7.5%"></div>
+                                <div class="bg-purple-500 h-full" style="width: 3.75%"></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Panel: Quick Stats -->
+            <div class="panel-wrapper relative" data-panel-id="quick-stats">
+                <div class="panel-controls hidden absolute -top-2 -right-2 z-10 flex space-x-1">
+                    <button onclick="configurePanel('quick-stats')" class="p-1.5 bg-white shadow rounded-full hover:bg-gray-100" title="Configure">
+                        <svg class="w-4 h-4 text-gray-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/>
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/>
+                        </svg>
+                    </button>
+                    <button onclick="movePanel('quick-stats', 'up')" class="p-1.5 bg-white shadow rounded-full hover:bg-gray-100" title="Move Up">
+                        <svg class="w-4 h-4 text-gray-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 15l7-7 7 7"/>
+                        </svg>
+                    </button>
+                    <button onclick="movePanel('quick-stats', 'down')" class="p-1.5 bg-white shadow rounded-full hover:bg-gray-100" title="Move Down">
+                        <svg class="w-4 h-4 text-gray-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/>
+                        </svg>
+                    </button>
+                    <button onclick="removePanel('quick-stats')" class="p-1.5 bg-red-500 shadow rounded-full hover:bg-red-600" title="Remove">
+                        <svg class="w-4 h-4 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
+                        </svg>
+                    </button>
+                </div>
+                
+                <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
+                    <div class="bg-white rounded-xl shadow p-4 border-l-4 border-orange-500">
+                        <div class="flex items-center justify-between">
+                            <div>
+                                <p class="text-sm text-gray-500">EoS Within 90 Days</p>
+                                <p class="text-2xl font-bold text-orange-600">8</p>
+                            </div>
+                            <div class="w-10 h-10 bg-orange-100 rounded-full flex items-center justify-center">
+                                <svg class="w-5 h-5 text-orange-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                                </svg>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="bg-white rounded-xl shadow p-4 border-l-4 border-red-500">
+                        <div class="flex items-center justify-between">
+                            <div>
+                                <p class="text-sm text-gray-500">Critical PSIRTs</p>
+                                <p class="text-2xl font-bold text-red-600">3</p>
+                            </div>
+                            <div class="w-10 h-10 bg-red-100 rounded-full flex items-center justify-center">
+                                <svg class="w-5 h-5 text-red-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/>
+                                </svg>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="bg-white rounded-xl shadow p-4 border-l-4 border-blue-500">
+                        <div class="flex items-center justify-between">
+                            <div>
+                                <p class="text-sm text-gray-500">OS Versions at Risk</p>
+                                <p class="text-2xl font-bold text-blue-600">5</p>
+                            </div>
+                            <div class="w-10 h-10 bg-blue-100 rounded-full flex items-center justify-center">
+                                <svg class="w-5 h-5 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 3v2m6-2v2M9 19v2m6-2v2M5 9H3m2 6H3m18-6h-2m2 6h-2M7 19h10a2 2 0 002-2V7a2 2 0 00-2-2H7a2 2 0 00-2 2v10a2 2 0 002 2z"/>
+                                </svg>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="bg-white rounded-xl shadow p-4 border-l-4 border-green-500">
+                        <div class="flex items-center justify-between">
+                            <div>
+                                <p class="text-sm text-gray-500">Fully Compliant</p>
+                                <p class="text-2xl font-bold text-green-600">124</p>
+                            </div>
+                            <div class="w-10 h-10 bg-green-100 rounded-full flex items-center justify-center">
+                                <svg class="w-5 h-5 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"/>
+                                </svg>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Panel: Alerts Table -->
+            <div class="panel-wrapper relative" data-panel-id="alerts-table">
+                <div class="panel-controls hidden absolute -top-2 -right-2 z-10 flex space-x-1">
+                    <button onclick="configurePanel('alerts-table')" class="p-1.5 bg-white shadow rounded-full hover:bg-gray-100" title="Configure">
+                        <svg class="w-4 h-4 text-gray-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/>
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/>
+                        </svg>
+                    </button>
+                    <button onclick="movePanel('alerts-table', 'up')" class="p-1.5 bg-white shadow rounded-full hover:bg-gray-100" title="Move Up">
+                        <svg class="w-4 h-4 text-gray-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 15l7-7 7 7"/>
+                        </svg>
+                    </button>
+                    <button onclick="movePanel('alerts-table', 'down')" class="p-1.5 bg-white shadow rounded-full hover:bg-gray-100" title="Move Down">
+                        <svg class="w-4 h-4 text-gray-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/>
+                        </svg>
+                    </button>
+                    <button onclick="removePanel('alerts-table')" class="p-1.5 bg-red-500 shadow rounded-full hover:bg-red-600" title="Remove">
+                        <svg class="w-4 h-4 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
+                        </svg>
+                    </button>
+                </div>
+                
+                <div class="bg-white rounded-xl shadow-lg p-6">
+                    <div class="flex items-center justify-between mb-4">
+                        <h3 class="text-lg font-semibold text-gray-800">Recent Anomalies & Alerts</h3>
+                        <span class="px-3 py-1 bg-purple-100 text-purple-700 rounded-full text-sm font-medium">AI-Powered</span>
+                    </div>
+                    <div class="overflow-x-auto">
+                        <table class="w-full">
+                            <thead class="bg-gray-50">
+                                <tr>
+                                    <th class="px-4 py-3 text-left text-xs font-semibold text-gray-600 uppercase">Alert</th>
+                                    <th class="px-4 py-3 text-left text-xs font-semibold text-gray-600 uppercase">Category</th>
+                                    <th class="px-4 py-3 text-left text-xs font-semibold text-gray-600 uppercase">Affected</th>
+                                    <th class="px-4 py-3 text-left text-xs font-semibold text-gray-600 uppercase">Detected</th>
+                                    <th class="px-4 py-3 text-left text-xs font-semibold text-gray-600 uppercase">Status</th>
+                                </tr>
+                            </thead>
+                            <tbody class="divide-y divide-gray-200">
+                                <tr class="hover:bg-gray-50">
+                                    <td class="px-4 py-3"><span class="font-medium text-gray-800">PSIRT-2026-0042 affects 8 devices</span></td>
+                                    <td class="px-4 py-3"><span class="px-2 py-1 bg-red-100 text-red-700 text-xs rounded-full">Security</span></td>
+                                    <td class="px-4 py-3 text-gray-600">NCS-5500 (IOS-XR 7.9.1)</td>
+                                    <td class="px-4 py-3 text-gray-500 text-sm">1 hour ago</td>
+                                    <td class="px-4 py-3"><span class="px-2 py-1 bg-yellow-100 text-yellow-800 text-xs rounded-full font-medium">Action Required</span></td>
+                                </tr>
+                                <tr class="hover:bg-gray-50">
+                                    <td class="px-4 py-3"><span class="font-medium text-gray-800">EoS milestone in 45 days for 8818-SYS</span></td>
+                                    <td class="px-4 py-3"><span class="px-2 py-1 bg-orange-100 text-orange-700 text-xs rounded-full">Lifecycle</span></td>
+                                    <td class="px-4 py-3 text-gray-600">3 devices</td>
+                                    <td class="px-4 py-3 text-gray-500 text-sm">Today</td>
+                                    <td class="px-4 py-3"><span class="px-2 py-1 bg-orange-100 text-orange-800 text-xs rounded-full font-medium">Planning</span></td>
+                                </tr>
+                                <tr class="hover:bg-gray-50">
+                                    <td class="px-4 py-3"><span class="font-medium text-gray-800">FN-72345 optics compatibility issue</span></td>
+                                    <td class="px-4 py-3"><span class="px-2 py-1 bg-purple-100 text-purple-700 text-xs rounded-full">Field Notice</span></td>
+                                    <td class="px-4 py-3 text-gray-600">QSFP-100G-SR4-S</td>
+                                    <td class="px-4 py-3 text-gray-500 text-sm">2 days ago</td>
+                                    <td class="px-4 py-3"><span class="px-2 py-1 bg-blue-100 text-blue-800 text-xs rounded-full font-medium">Monitoring</span></td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Add Panel Button (Edit Mode) -->
+            <div id="add-panel-btn-overview" class="hidden">
+                <button onclick="openWidgetLibrary('overview')" class="w-full py-8 border-2 border-dashed border-gray-300 rounded-xl text-gray-500 hover:border-purple-400 hover:text-purple-600 hover:bg-purple-50 transition-colors flex flex-col items-center justify-center space-y-2">
+                    <svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6v6m0 0v6m0-6h6m-6 0H6"/>
+                    </svg>
+                    <span class="text-sm font-medium">Add Panel</span>
+                </button>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Tab Content: Custom Dashboard (My Dashboard) -->
+    <div id="content-custom" class="tab-content hidden">
+        <div id="custom-panels" class="space-y-6">
+            <!-- Custom panels will be rendered here -->
+        </div>
+        
+        <!-- Empty State -->
+        <div id="custom-empty-state" class="text-center py-16">
+            <svg class="w-16 h-16 mx-auto text-gray-300 mb-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 5a1 1 0 011-1h14a1 1 0 011 1v2a1 1 0 01-1 1H5a1 1 0 01-1-1V5zM4 13a1 1 0 011-1h6a1 1 0 011 1v6a1 1 0 01-1 1H5a1 1 0 01-1-1v-6zM16 13a1 1 0 011-1h2a1 1 0 011 1v6a1 1 0 01-1 1h-2a1 1 0 01-1-1v-6z"/>
+            </svg>
+            <h3 class="text-lg font-medium text-gray-700 mb-2">Your Custom Dashboard</h3>
+            <p class="text-gray-500 mb-6">Click "Customize" to add your own panels, metrics, and visualizations.</p>
+            <button onclick="toggleEditMode()" class="px-6 py-3 bg-purple-600 text-white rounded-lg hover:bg-purple-700 font-medium">
+                Start Customizing
+            </button>
+        </div>
+        
+        <!-- Add Panel Button (Edit Mode) -->
+        <div id="add-panel-btn-custom" class="hidden mt-6">
+            <button onclick="openWidgetLibrary('custom')" class="w-full py-8 border-2 border-dashed border-gray-300 rounded-xl text-gray-500 hover:border-purple-400 hover:text-purple-600 hover:bg-purple-50 transition-colors flex flex-col items-center justify-center space-y-2">
+                <svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6v6m0 0v6m0-6h6m-6 0H6"/>
+                </svg>
+                <span class="text-sm font-medium">Add Panel</span>
+            </button>
+        </div>
+    </div>
+    
+    <!-- Tab Content: Lifecycle Risk (EoX) -->
+    <div id="content-lifecycle" class="tab-content hidden">
+        <!-- EoX Summary Header -->
+        <div class="bg-gradient-to-r from-orange-500 to-red-500 rounded-xl shadow-lg p-6 text-white mb-6">
+            <div class="flex items-center justify-between">
+                <div>
+                    <h3 class="text-xl font-bold mb-2">Lifecycle Risk Assessment</h3>
+                    <p class="text-orange-100">Continuous EoX mapping from Mimir overlaid on ONI device inventory</p>
+                </div>
+                <div class="text-right">
+                    <p class="text-4xl font-bold">18</p>
+                    <p class="text-orange-100">At-Risk Assets</p>
+                </div>
+            </div>
+        </div>
+        
+        <!-- EoX Timeline Cards -->
+        <div class="grid grid-cols-1 md:grid-cols-4 gap-4 mb-6">
+            <div class="bg-white rounded-xl shadow p-4 border-t-4 border-red-500">
+                <div class="flex items-center space-x-2 mb-2">
+                    <div class="w-3 h-3 bg-red-500 rounded-full animate-pulse"></div>
+                    <span class="text-sm font-medium text-gray-500">Past EoL</span>
+                </div>
+                <p class="text-3xl font-bold text-red-600">4</p>
+                <p class="text-sm text-gray-500 mt-1">Devices past End-of-Life</p>
+            </div>
+            <div class="bg-white rounded-xl shadow p-4 border-t-4 border-orange-500">
+                <div class="flex items-center space-x-2 mb-2">
+                    <div class="w-3 h-3 bg-orange-500 rounded-full"></div>
+                    <span class="text-sm font-medium text-gray-500">EoS &lt; 90 Days</span>
+                </div>
+                <p class="text-3xl font-bold text-orange-600">8</p>
+                <p class="text-sm text-gray-500 mt-1">Approaching End-of-Support</p>
+            </div>
+            <div class="bg-white rounded-xl shadow p-4 border-t-4 border-yellow-500">
+                <div class="flex items-center space-x-2 mb-2">
+                    <div class="w-3 h-3 bg-yellow-500 rounded-full"></div>
+                    <span class="text-sm font-medium text-gray-500">EoS 90-365 Days</span>
+                </div>
+                <p class="text-3xl font-bold text-yellow-600">6</p>
+                <p class="text-sm text-gray-500 mt-1">Planning window</p>
+            </div>
+            <div class="bg-white rounded-xl shadow p-4 border-t-4 border-green-500">
+                <div class="flex items-center space-x-2 mb-2">
+                    <div class="w-3 h-3 bg-green-500 rounded-full"></div>
+                    <span class="text-sm font-medium text-gray-500">Active Support</span>
+                </div>
+                <p class="text-3xl font-bold text-green-600">142</p>
+                <p class="text-sm text-gray-500 mt-1">Fully supported</p>
+            </div>
+        </div>
+        
+        <!-- At-Risk Assets Table -->
+        <div class="bg-white rounded-xl shadow-lg p-6 mb-6">
+            <div class="flex items-center justify-between mb-4">
+                <h3 class="text-lg font-semibold text-gray-800">At-Risk Assets (ONI + Mimir EoX Data)</h3>
+                <div class="flex items-center space-x-2">
+                    <select class="text-sm border border-gray-300 rounded-lg px-3 py-2">
+                        <option value="all">All At-Risk</option>
+                        <option value="eol">Past EoL</option>
+                        <option value="eos90">EoS &lt; 90 Days</option>
+                        <option value="eos365">EoS 90-365 Days</option>
+                    </select>
+                    <button class="px-3 py-2 bg-cisco-blue text-white text-sm rounded-lg hover:bg-blue-600">Export Report</button>
+                </div>
+            </div>
+            <div class="overflow-x-auto">
+                <table class="w-full">
+                    <thead class="bg-gray-50">
+                        <tr>
+                            <th class="px-4 py-3 text-left text-xs font-semibold text-gray-600 uppercase">Device / Hostname</th>
+                            <th class="px-4 py-3 text-left text-xs font-semibold text-gray-600 uppercase">PID</th>
+                            <th class="px-4 py-3 text-left text-xs font-semibold text-gray-600 uppercase">OS Version</th>
+                            <th class="px-4 py-3 text-left text-xs font-semibold text-gray-600 uppercase">EoS Date</th>
+                            <th class="px-4 py-3 text-left text-xs font-semibold text-gray-600 uppercase">EoL Date</th>
+                            <th class="px-4 py-3 text-left text-xs font-semibold text-gray-600 uppercase">Risk Score</th>
+                            <th class="px-4 py-3 text-left text-xs font-semibold text-gray-600 uppercase">Action</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-gray-200">
+                        <tr class="hover:bg-red-50 bg-red-25">
+                            <td class="px-4 py-3">
+                                <div class="flex items-center space-x-2">
+                                    <span class="w-2 h-2 bg-red-500 rounded-full"></span>
+                                    <span class="font-medium text-gray-800">core-rtr-legacy-01</span>
+                                </div>
+                            </td>
+                            <td class="px-4 py-3 text-gray-600 font-mono text-sm">ASR-9010</td>
+                            <td class="px-4 py-3 text-gray-600 font-mono text-sm">IOS-XR 6.5.3</td>
+                            <td class="px-4 py-3"><span class="text-red-600 font-medium">2024-06-30</span></td>
+                            <td class="px-4 py-3"><span class="text-red-600 font-medium">2025-06-30</span></td>
+                            <td class="px-4 py-3">
+                                <div class="flex items-center">
+                                    <div class="w-16 h-2 bg-gray-200 rounded-full overflow-hidden mr-2">
+                                        <div class="h-full bg-red-500" style="width: 95%"></div>
+                                    </div>
+                                    <span class="text-sm font-medium text-red-600">Critical</span>
+                                </div>
+                            </td>
+                            <td class="px-4 py-3">
+                                <button class="text-sm text-cisco-blue hover:text-blue-700 font-medium">Plan Upgrade</button>
+                            </td>
+                        </tr>
+                        <tr class="hover:bg-red-50">
+                            <td class="px-4 py-3">
+                                <div class="flex items-center space-x-2">
+                                    <span class="w-2 h-2 bg-red-500 rounded-full"></span>
+                                    <span class="font-medium text-gray-800">edge-sw-dc1-02</span>
+                                </div>
+                            </td>
+                            <td class="px-4 py-3 text-gray-600 font-mono text-sm">N9K-C9336PQ</td>
+                            <td class="px-4 py-3 text-gray-600 font-mono text-sm">NX-OS 9.2(4)</td>
+                            <td class="px-4 py-3"><span class="text-red-600 font-medium">2025-01-15</span></td>
+                            <td class="px-4 py-3"><span class="text-orange-600 font-medium">2026-01-15</span></td>
+                            <td class="px-4 py-3">
+                                <div class="flex items-center">
+                                    <div class="w-16 h-2 bg-gray-200 rounded-full overflow-hidden mr-2">
+                                        <div class="h-full bg-red-500" style="width: 88%"></div>
+                                    </div>
+                                    <span class="text-sm font-medium text-red-600">Critical</span>
+                                </div>
+                            </td>
+                            <td class="px-4 py-3">
+                                <button class="text-sm text-cisco-blue hover:text-blue-700 font-medium">Plan Upgrade</button>
+                            </td>
+                        </tr>
+                        <tr class="hover:bg-orange-50">
+                            <td class="px-4 py-3">
+                                <div class="flex items-center space-x-2">
+                                    <span class="w-2 h-2 bg-orange-500 rounded-full"></span>
+                                    <span class="font-medium text-gray-800">dist-rtr-campus-03</span>
+                                </div>
+                            </td>
+                            <td class="px-4 py-3 text-gray-600 font-mono text-sm">8808-SYS</td>
+                            <td class="px-4 py-3 text-gray-600 font-mono text-sm">IOS-XR 7.5.2</td>
+                            <td class="px-4 py-3"><span class="text-orange-600 font-medium">2026-03-15</span></td>
+                            <td class="px-4 py-3"><span class="text-yellow-600">2027-03-15</span></td>
+                            <td class="px-4 py-3">
+                                <div class="flex items-center">
+                                    <div class="w-16 h-2 bg-gray-200 rounded-full overflow-hidden mr-2">
+                                        <div class="h-full bg-orange-500" style="width: 72%"></div>
+                                    </div>
+                                    <span class="text-sm font-medium text-orange-600">High</span>
+                                </div>
+                            </td>
+                            <td class="px-4 py-3">
+                                <button class="text-sm text-cisco-blue hover:text-blue-700 font-medium">Schedule</button>
+                            </td>
+                        </tr>
+                        <tr class="hover:bg-orange-50">
+                            <td class="px-4 py-3">
+                                <div class="flex items-center space-x-2">
+                                    <span class="w-2 h-2 bg-orange-500 rounded-full"></span>
+                                    <span class="font-medium text-gray-800">wan-edge-site7</span>
+                                </div>
+                            </td>
+                            <td class="px-4 py-3 text-gray-600 font-mono text-sm">NCS-5501</td>
+                            <td class="px-4 py-3 text-gray-600 font-mono text-sm">IOS-XR 7.3.1</td>
+                            <td class="px-4 py-3"><span class="text-orange-600 font-medium">2026-04-01</span></td>
+                            <td class="px-4 py-3"><span class="text-yellow-600">2027-04-01</span></td>
+                            <td class="px-4 py-3">
+                                <div class="flex items-center">
+                                    <div class="w-16 h-2 bg-gray-200 rounded-full overflow-hidden mr-2">
+                                        <div class="h-full bg-orange-500" style="width: 68%"></div>
+                                    </div>
+                                    <span class="text-sm font-medium text-orange-600">High</span>
+                                </div>
+                            </td>
+                            <td class="px-4 py-3">
+                                <button class="text-sm text-cisco-blue hover:text-blue-700 font-medium">Schedule</button>
+                            </td>
+                        </tr>
+                        <tr class="hover:bg-yellow-50">
+                            <td class="px-4 py-3">
+                                <div class="flex items-center space-x-2">
+                                    <span class="w-2 h-2 bg-yellow-500 rounded-full"></span>
+                                    <span class="font-medium text-gray-800">core-rtr-hq-01</span>
+                                </div>
+                            </td>
+                            <td class="px-4 py-3 text-gray-600 font-mono text-sm">8818-SYS</td>
+                            <td class="px-4 py-3 text-gray-600 font-mono text-sm">IOS-XR 7.7.1</td>
+                            <td class="px-4 py-3"><span class="text-yellow-600 font-medium">2026-09-30</span></td>
+                            <td class="px-4 py-3"><span class="text-gray-600">2027-09-30</span></td>
+                            <td class="px-4 py-3">
+                                <div class="flex items-center">
+                                    <div class="w-16 h-2 bg-gray-200 rounded-full overflow-hidden mr-2">
+                                        <div class="h-full bg-yellow-500" style="width: 45%"></div>
+                                    </div>
+                                    <span class="text-sm font-medium text-yellow-600">Medium</span>
+                                </div>
+                            </td>
+                            <td class="px-4 py-3">
+                                <button class="text-sm text-gray-500 hover:text-gray-700 font-medium">Monitor</button>
+                            </td>
+                        </tr>
+                        <tr class="hover:bg-yellow-50">
+                            <td class="px-4 py-3">
+                                <div class="flex items-center space-x-2">
+                                    <span class="w-2 h-2 bg-yellow-500 rounded-full"></span>
+                                    <span class="font-medium text-gray-800">edge-rtr-branch12</span>
+                                </div>
+                            </td>
+                            <td class="px-4 py-3 text-gray-600 font-mono text-sm">NCS-540</td>
+                            <td class="px-4 py-3 text-gray-600 font-mono text-sm">IOS-XR 7.4.2</td>
+                            <td class="px-4 py-3"><span class="text-yellow-600 font-medium">2026-11-15</span></td>
+                            <td class="px-4 py-3"><span class="text-gray-600">2027-11-15</span></td>
+                            <td class="px-4 py-3">
+                                <div class="flex items-center">
+                                    <div class="w-16 h-2 bg-gray-200 rounded-full overflow-hidden mr-2">
+                                        <div class="h-full bg-yellow-500" style="width: 38%"></div>
+                                    </div>
+                                    <span class="text-sm font-medium text-yellow-600">Medium</span>
+                                </div>
+                            </td>
+                            <td class="px-4 py-3">
+                                <button class="text-sm text-gray-500 hover:text-gray-700 font-medium">Monitor</button>
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+        
+        <!-- EoX Timeline Visualization -->
+        <div class="bg-white rounded-xl shadow-lg p-6">
+            <h3 class="text-lg font-semibold text-gray-800 mb-6">EoX Timeline (Next 24 Months)</h3>
+            <div class="relative pt-10 pb-4">
+                <!-- Timeline line -->
+                <div class="absolute top-16 left-8 right-8 h-1 bg-gray-300 rounded"></div>
+                
+                <!-- Timeline markers -->
+                <div class="flex justify-between px-4">
+                    <!-- Today -->
+                    <div class="flex flex-col items-center" style="width: 80px;">
+                        <div class="h-6"></div>
+                        <div class="w-5 h-5 bg-gray-800 rounded-full border-4 border-white shadow z-10"></div>
+                        <div class="mt-3 text-center">
+                            <p class="text-xs text-gray-600">Today</p>
+                            <p class="text-xs font-semibold text-gray-800">Jan 2026</p>
+                        </div>
+                    </div>
+                    
+                    <!-- Q1 2026 EoS Wave -->
+                    <div class="flex flex-col items-center" style="width: 80px;">
+                        <span class="bg-orange-100 text-orange-700 text-xs px-2 py-1 rounded font-medium mb-1">8 devices</span>
+                        <div class="w-5 h-5 bg-orange-500 rounded-full border-4 border-white shadow z-10"></div>
+                        <div class="mt-3 text-center">
+                            <p class="text-xs text-gray-600">Q1 2026</p>
+                            <p class="text-xs font-semibold text-orange-600">EoS Wave</p>
+                        </div>
+                    </div>
+                    
+                    <!-- Q3 2026 EoS Wave -->
+                    <div class="flex flex-col items-center" style="width: 80px;">
+                        <span class="bg-yellow-100 text-yellow-700 text-xs px-2 py-1 rounded font-medium mb-1">6 devices</span>
+                        <div class="w-5 h-5 bg-yellow-500 rounded-full border-4 border-white shadow z-10"></div>
+                        <div class="mt-3 text-center">
+                            <p class="text-xs text-gray-600">Q3 2026</p>
+                            <p class="text-xs font-semibold text-yellow-600">EoS Wave</p>
+                        </div>
+                    </div>
+                    
+                    <!-- Q1 2027 EoL Wave -->
+                    <div class="flex flex-col items-center" style="width: 80px;">
+                        <span class="bg-red-100 text-red-700 text-xs px-2 py-1 rounded font-medium mb-1">4 devices</span>
+                        <div class="w-5 h-5 bg-red-500 rounded-full border-4 border-white shadow z-10"></div>
+                        <div class="mt-3 text-center">
+                            <p class="text-xs text-gray-600">Q1 2027</p>
+                            <p class="text-xs font-semibold text-red-600">EoL Wave</p>
+                        </div>
+                    </div>
+                    
+                    <!-- Future -->
+                    <div class="flex flex-col items-center" style="width: 80px;">
+                        <div class="h-6"></div>
+                        <div class="w-5 h-5 bg-gray-300 rounded-full border-4 border-white shadow z-10"></div>
+                        <div class="mt-3 text-center">
+                            <p class="text-xs text-gray-600">Q4 2027</p>
+                            <p class="text-xs font-semibold text-gray-500">Future</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Tab Content: Security Advisories -->
+    <div id="content-security" class="tab-content hidden">
+        <!-- Security Summary -->
+        <div class="bg-gradient-to-r from-red-600 to-red-800 rounded-xl shadow-lg p-6 text-white mb-6">
+            <div class="flex items-center justify-between">
+                <div>
+                    <h3 class="text-xl font-bold mb-2">Security Advisory Mapping</h3>
+                    <p class="text-red-100">Active PSIRTs and Field Notices mapped to your PIDs and OS versions</p>
+                </div>
+                <div class="flex items-center space-x-6">
+                    <div class="text-center">
+                        <p class="text-3xl font-bold">12</p>
+                        <p class="text-red-200 text-sm">Total Affected</p>
+                    </div>
+                    <div class="text-center">
+                        <p class="text-3xl font-bold">3</p>
+                        <p class="text-red-200 text-sm">Critical</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Advisory Stats -->
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-6">
+            <div class="bg-white rounded-xl shadow p-6">
+                <div class="flex items-center justify-between mb-4">
+                    <h4 class="font-semibold text-gray-800">Active PSIRTs</h4>
+                    <span class="px-2 py-1 bg-red-100 text-red-700 text-xs rounded-full font-medium">Security</span>
+                </div>
+                <div class="space-y-3">
+                    <div class="flex items-center justify-between p-2 bg-red-50 rounded-lg">
+                        <span class="text-sm font-medium text-gray-700">Critical</span>
+                        <span class="text-lg font-bold text-red-600">3</span>
+                    </div>
+                    <div class="flex items-center justify-between p-2 bg-orange-50 rounded-lg">
+                        <span class="text-sm font-medium text-gray-700">High</span>
+                        <span class="text-lg font-bold text-orange-600">5</span>
+                    </div>
+                    <div class="flex items-center justify-between p-2 bg-yellow-50 rounded-lg">
+                        <span class="text-sm font-medium text-gray-700">Medium</span>
+                        <span class="text-lg font-bold text-yellow-600">4</span>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="bg-white rounded-xl shadow p-6">
+                <div class="flex items-center justify-between mb-4">
+                    <h4 class="font-semibold text-gray-800">Field Notices</h4>
+                    <span class="px-2 py-1 bg-purple-100 text-purple-700 text-xs rounded-full font-medium">Advisory</span>
+                </div>
+                <div class="space-y-3">
+                    <div class="flex items-center justify-between p-2 bg-purple-50 rounded-lg">
+                        <span class="text-sm font-medium text-gray-700">Hardware</span>
+                        <span class="text-lg font-bold text-purple-600">4</span>
+                    </div>
+                    <div class="flex items-center justify-between p-2 bg-blue-50 rounded-lg">
+                        <span class="text-sm font-medium text-gray-700">Software</span>
+                        <span class="text-lg font-bold text-blue-600">2</span>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="bg-white rounded-xl shadow p-6">
+                <div class="flex items-center justify-between mb-4">
+                    <h4 class="font-semibold text-gray-800">Affected OS Versions</h4>
+                    <span class="px-2 py-1 bg-blue-100 text-blue-700 text-xs rounded-full font-medium">Software</span>
+                </div>
+                <div class="space-y-2">
+                    <div class="flex items-center justify-between">
+                        <span class="text-sm text-gray-600 font-mono">IOS-XR 7.9.1</span>
+                        <span class="text-sm font-medium text-red-600">3 PSIRTs</span>
+                    </div>
+                    <div class="flex items-center justify-between">
+                        <span class="text-sm text-gray-600 font-mono">IOS-XR 7.8.2</span>
+                        <span class="text-sm font-medium text-orange-600">2 PSIRTs</span>
+                    </div>
+                    <div class="flex items-center justify-between">
+                        <span class="text-sm text-gray-600 font-mono">NX-OS 10.2(3)</span>
+                        <span class="text-sm font-medium text-yellow-600">1 PSIRT</span>
+                    </div>
+                    <div class="flex items-center justify-between">
+                        <span class="text-sm text-gray-600 font-mono">IOS-XR 7.5.2</span>
+                        <span class="text-sm font-medium text-purple-600">2 FNs</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- PSIRT Details Table -->
+        <div class="bg-white rounded-xl shadow-lg p-6 mb-6">
+            <div class="flex items-center justify-between mb-4">
+                <h3 class="text-lg font-semibold text-gray-800">Active PSIRTs Affecting Your Fleet</h3>
+                <button class="px-3 py-2 bg-red-600 text-white text-sm rounded-lg hover:bg-red-700">Export Security Report</button>
+            </div>
+            <div class="overflow-x-auto">
+                <table class="w-full">
+                    <thead class="bg-gray-50">
+                        <tr>
+                            <th class="px-4 py-3 text-left text-xs font-semibold text-gray-600 uppercase">PSIRT ID</th>
+                            <th class="px-4 py-3 text-left text-xs font-semibold text-gray-600 uppercase">Title</th>
+                            <th class="px-4 py-3 text-left text-xs font-semibold text-gray-600 uppercase">Severity</th>
+                            <th class="px-4 py-3 text-left text-xs font-semibold text-gray-600 uppercase">Affected PIDs</th>
+                            <th class="px-4 py-3 text-left text-xs font-semibold text-gray-600 uppercase">OS Versions</th>
+                            <th class="px-4 py-3 text-left text-xs font-semibold text-gray-600 uppercase">Devices</th>
+                            <th class="px-4 py-3 text-left text-xs font-semibold text-gray-600 uppercase">Fixed In</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-gray-200">
+                        <tr class="hover:bg-red-50">
+                            <td class="px-4 py-3">
+                                <a href="#" class="text-cisco-blue hover:underline font-mono text-sm">cisco-sa-2026-xr-rce</a>
+                            </td>
+                            <td class="px-4 py-3"><span class="font-medium text-gray-800">IOS XR Remote Code Execution Vulnerability</span></td>
+                            <td class="px-4 py-3"><span class="px-2 py-1 bg-red-100 text-red-700 text-xs rounded-full font-bold">CRITICAL</span></td>
+                            <td class="px-4 py-3 text-gray-600 text-sm">8808-SYS, 8818-SYS, NCS-5501</td>
+                            <td class="px-4 py-3 font-mono text-sm text-gray-600">7.9.1, 7.8.x</td>
+                            <td class="px-4 py-3"><span class="px-2 py-1 bg-red-100 text-red-700 text-sm rounded font-bold">8</span></td>
+                            <td class="px-4 py-3 text-green-600 font-mono text-sm">7.9.2</td>
+                        </tr>
+                        <tr class="hover:bg-red-50">
+                            <td class="px-4 py-3">
+                                <a href="#" class="text-cisco-blue hover:underline font-mono text-sm">cisco-sa-2026-bgp-dos</a>
+                            </td>
+                            <td class="px-4 py-3"><span class="font-medium text-gray-800">BGP Process Denial of Service</span></td>
+                            <td class="px-4 py-3"><span class="px-2 py-1 bg-red-100 text-red-700 text-xs rounded-full font-bold">CRITICAL</span></td>
+                            <td class="px-4 py-3 text-gray-600 text-sm">NCS-5500, NCS-540</td>
+                            <td class="px-4 py-3 font-mono text-sm text-gray-600">7.7.x - 7.9.1</td>
+                            <td class="px-4 py-3"><span class="px-2 py-1 bg-red-100 text-red-700 text-sm rounded font-bold">5</span></td>
+                            <td class="px-4 py-3 text-green-600 font-mono text-sm">7.9.2</td>
+                        </tr>
+                        <tr class="hover:bg-red-50">
+                            <td class="px-4 py-3">
+                                <a href="#" class="text-cisco-blue hover:underline font-mono text-sm">cisco-sa-2026-isis-overflow</a>
+                            </td>
+                            <td class="px-4 py-3"><span class="font-medium text-gray-800">IS-IS Protocol Buffer Overflow</span></td>
+                            <td class="px-4 py-3"><span class="px-2 py-1 bg-red-100 text-red-700 text-xs rounded-full font-bold">CRITICAL</span></td>
+                            <td class="px-4 py-3 text-gray-600 text-sm">8818-SYS, 8808-SYS</td>
+                            <td class="px-4 py-3 font-mono text-sm text-gray-600">7.5.x - 7.8.x</td>
+                            <td class="px-4 py-3"><span class="px-2 py-1 bg-red-100 text-red-700 text-sm rounded font-bold">4</span></td>
+                            <td class="px-4 py-3 text-green-600 font-mono text-sm">7.9.1</td>
+                        </tr>
+                        <tr class="hover:bg-orange-50">
+                            <td class="px-4 py-3">
+                                <a href="#" class="text-cisco-blue hover:underline font-mono text-sm">cisco-sa-2026-ssh-bypass</a>
+                            </td>
+                            <td class="px-4 py-3"><span class="font-medium text-gray-800">SSH Authentication Bypass</span></td>
+                            <td class="px-4 py-3"><span class="px-2 py-1 bg-orange-100 text-orange-700 text-xs rounded-full font-bold">HIGH</span></td>
+                            <td class="px-4 py-3 text-gray-600 text-sm">8808-SYS, 8818-SYS</td>
+                            <td class="px-4 py-3 font-mono text-sm text-gray-600">7.5.x - 7.8.1</td>
+                            <td class="px-4 py-3"><span class="px-2 py-1 bg-orange-100 text-orange-700 text-sm rounded font-bold">3</span></td>
+                            <td class="px-4 py-3 text-green-600 font-mono text-sm">7.8.2</td>
+                        </tr>
+                        <tr class="hover:bg-orange-50">
+                            <td class="px-4 py-3">
+                                <a href="#" class="text-cisco-blue hover:underline font-mono text-sm">cisco-sa-2026-snmp-info</a>
+                            </td>
+                            <td class="px-4 py-3"><span class="font-medium text-gray-800">SNMP Information Disclosure</span></td>
+                            <td class="px-4 py-3"><span class="px-2 py-1 bg-orange-100 text-orange-700 text-xs rounded-full font-bold">HIGH</span></td>
+                            <td class="px-4 py-3 text-gray-600 text-sm">NCS-5500, NCS-5501</td>
+                            <td class="px-4 py-3 font-mono text-sm text-gray-600">7.3.x - 7.7.x</td>
+                            <td class="px-4 py-3"><span class="px-2 py-1 bg-orange-100 text-orange-700 text-sm rounded font-bold">6</span></td>
+                            <td class="px-4 py-3 text-green-600 font-mono text-sm">7.8.1</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+        
+        <!-- Field Notices Table -->
+        <div class="bg-white rounded-xl shadow-lg p-6">
+            <h3 class="text-lg font-semibold text-gray-800 mb-4">Active Field Notices</h3>
+            <div class="overflow-x-auto">
+                <table class="w-full">
+                    <thead class="bg-gray-50">
+                        <tr>
+                            <th class="px-4 py-3 text-left text-xs font-semibold text-gray-600 uppercase">FN Number</th>
+                            <th class="px-4 py-3 text-left text-xs font-semibold text-gray-600 uppercase">Title</th>
+                            <th class="px-4 py-3 text-left text-xs font-semibold text-gray-600 uppercase">Type</th>
+                            <th class="px-4 py-3 text-left text-xs font-semibold text-gray-600 uppercase">Affected PIDs</th>
+                            <th class="px-4 py-3 text-left text-xs font-semibold text-gray-600 uppercase">Devices</th>
+                            <th class="px-4 py-3 text-left text-xs font-semibold text-gray-600 uppercase">Resolution</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-gray-200">
+                        <tr class="hover:bg-purple-50">
+                            <td class="px-4 py-3"><a href="#" class="text-cisco-blue hover:underline font-mono text-sm">FN-72345</a></td>
+                            <td class="px-4 py-3"><span class="font-medium text-gray-800">QSFP-100G-SR4-S Optics Compatibility Issue</span></td>
+                            <td class="px-4 py-3"><span class="px-2 py-1 bg-purple-100 text-purple-700 text-xs rounded-full">Hardware</span></td>
+                            <td class="px-4 py-3 text-gray-600 text-sm">QSFP-100G-SR4-S (lot codes A-F)</td>
+                            <td class="px-4 py-3"><span class="px-2 py-1 bg-purple-100 text-purple-700 text-sm rounded font-bold">4</span></td>
+                            <td class="px-4 py-3 text-gray-600 text-sm">RMA replacement</td>
+                        </tr>
+                        <tr class="hover:bg-blue-50">
+                            <td class="px-4 py-3"><a href="#" class="text-cisco-blue hover:underline font-mono text-sm">FN-71892</a></td>
+                            <td class="px-4 py-3"><span class="font-medium text-gray-800">NCS-5500 Fan Tray Firmware Update Required</span></td>
+                            <td class="px-4 py-3"><span class="px-2 py-1 bg-blue-100 text-blue-700 text-xs rounded-full">Software</span></td>
+                            <td class="px-4 py-3 text-gray-600 text-sm">NC55-5508-FAN, NC55-5516-FAN</td>
+                            <td class="px-4 py-3"><span class="px-2 py-1 bg-blue-100 text-blue-700 text-sm rounded font-bold">2</span></td>
+                            <td class="px-4 py-3 text-gray-600 text-sm">Apply SMU patch</td>
+                        </tr>
+                        <tr class="hover:bg-purple-50">
+                            <td class="px-4 py-3"><a href="#" class="text-cisco-blue hover:underline font-mono text-sm">FN-72156</a></td>
+                            <td class="px-4 py-3"><span class="font-medium text-gray-800">8800 Series PSU Fan Bearing Wear</span></td>
+                            <td class="px-4 py-3"><span class="px-2 py-1 bg-purple-100 text-purple-700 text-xs rounded-full">Hardware</span></td>
+                            <td class="px-4 py-3 text-gray-600 text-sm">PWR-8KW-AC (serial range)</td>
+                            <td class="px-4 py-3"><span class="px-2 py-1 bg-purple-100 text-purple-700 text-sm rounded font-bold">3</span></td>
+                            <td class="px-4 py-3 text-gray-600 text-sm">Proactive replacement</td>
+                        </tr>
+                        <tr class="hover:bg-purple-50">
+                            <td class="px-4 py-3"><a href="#" class="text-cisco-blue hover:underline font-mono text-sm">FN-71654</a></td>
+                            <td class="px-4 py-3"><span class="font-medium text-gray-800">NCS-540 Memory Module Degradation</span></td>
+                            <td class="px-4 py-3"><span class="px-2 py-1 bg-purple-100 text-purple-700 text-xs rounded-full">Hardware</span></td>
+                            <td class="px-4 py-3 text-gray-600 text-sm">NCS-540-24Z8Q2C-SYS</td>
+                            <td class="px-4 py-3"><span class="px-2 py-1 bg-purple-100 text-purple-700 text-sm rounded font-bold">1</span></td>
+                            <td class="px-4 py-3 text-gray-600 text-sm">Monitor + RMA if symptoms</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Tab Content: Device Profiles -->
+    <div id="content-profiles" class="tab-content hidden">
+        <!-- Profile Summary -->
+        <div class="bg-gradient-to-r from-cisco-dark to-cisco-blue rounded-xl shadow-lg p-6 text-white mb-6">
+            <div class="flex items-center justify-between">
+                <div>
+                    <h3 class="text-xl font-bold mb-2">Device Health Profiles</h3>
+                    <p class="text-blue-100">Comprehensive health scoring based on lifecycle status and known vulnerabilities</p>
+                </div>
+                <div class="flex items-center space-x-2">
+                    <input type="text" id="device-search" placeholder="Search devices..." 
+                        class="px-4 py-2 rounded-lg text-gray-800 bg-white w-64">
+                </div>
+            </div>
+        </div>
+        
+        <!-- Device Type Summary -->
+        <div class="grid grid-cols-1 md:grid-cols-4 gap-4 mb-6">
+            <div class="bg-white rounded-xl shadow p-4 cursor-pointer hover:shadow-lg transition-shadow">
+                <div class="flex items-center justify-between mb-2">
+                    <span class="font-semibold text-gray-800">Cisco 8808</span>
+                    <span class="text-sm text-gray-500">12 devices</span>
+                </div>
+                <div class="flex items-center space-x-3">
+                    <div class="relative w-16 h-16">
+                        <svg class="w-full h-full transform -rotate-90" viewBox="0 0 100 100">
+                            <circle cx="50" cy="50" r="40" fill="none" stroke="#E5E7EB" stroke-width="8"/>
+                            <circle cx="50" cy="50" r="40" fill="none" stroke="#10B981" stroke-width="8" stroke-linecap="round" stroke-dasharray="251" stroke-dashoffset="38"/>
+                        </svg>
+                        <div class="absolute inset-0 flex items-center justify-center">
+                            <span class="text-lg font-bold text-green-600">85</span>
+                        </div>
+                    </div>
+                    <div class="text-sm">
+                        <p class="text-green-600">10 Healthy</p>
+                        <p class="text-orange-600">2 At Risk</p>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="bg-white rounded-xl shadow p-4 cursor-pointer hover:shadow-lg transition-shadow">
+                <div class="flex items-center justify-between mb-2">
+                    <span class="font-semibold text-gray-800">Cisco 8818</span>
+                    <span class="text-sm text-gray-500">8 devices</span>
+                </div>
+                <div class="flex items-center space-x-3">
+                    <div class="relative w-16 h-16">
+                        <svg class="w-full h-full transform -rotate-90" viewBox="0 0 100 100">
+                            <circle cx="50" cy="50" r="40" fill="none" stroke="#E5E7EB" stroke-width="8"/>
+                            <circle cx="50" cy="50" r="40" fill="none" stroke="#F59E0B" stroke-width="8" stroke-linecap="round" stroke-dasharray="251" stroke-dashoffset="88"/>
+                        </svg>
+                        <div class="absolute inset-0 flex items-center justify-center">
+                            <span class="text-lg font-bold text-yellow-600">65</span>
+                        </div>
+                    </div>
+                    <div class="text-sm">
+                        <p class="text-green-600">5 Healthy</p>
+                        <p class="text-red-600">3 Critical</p>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="bg-white rounded-xl shadow p-4 cursor-pointer hover:shadow-lg transition-shadow">
+                <div class="flex items-center justify-between mb-2">
+                    <span class="font-semibold text-gray-800">NCS-5500</span>
+                    <span class="text-sm text-gray-500">24 devices</span>
+                </div>
+                <div class="flex items-center space-x-3">
+                    <div class="relative w-16 h-16">
+                        <svg class="w-full h-full transform -rotate-90" viewBox="0 0 100 100">
+                            <circle cx="50" cy="50" r="40" fill="none" stroke="#E5E7EB" stroke-width="8"/>
+                            <circle cx="50" cy="50" r="40" fill="none" stroke="#EF4444" stroke-width="8" stroke-linecap="round" stroke-dasharray="251" stroke-dashoffset="126"/>
+                        </svg>
+                        <div class="absolute inset-0 flex items-center justify-center">
+                            <span class="text-lg font-bold text-red-600">50</span>
+                        </div>
+                    </div>
+                    <div class="text-sm">
+                        <p class="text-green-600">12 Healthy</p>
+                        <p class="text-red-600">8 PSIRT</p>
+                        <p class="text-orange-600">4 EoX</p>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="bg-white rounded-xl shadow p-4 cursor-pointer hover:shadow-lg transition-shadow">
+                <div class="flex items-center justify-between mb-2">
+                    <span class="font-semibold text-gray-800">NCS-540</span>
+                    <span class="text-sm text-gray-500">18 devices</span>
+                </div>
+                <div class="flex items-center space-x-3">
+                    <div class="relative w-16 h-16">
+                        <svg class="w-full h-full transform -rotate-90" viewBox="0 0 100 100">
+                            <circle cx="50" cy="50" r="40" fill="none" stroke="#E5E7EB" stroke-width="8"/>
+                            <circle cx="50" cy="50" r="40" fill="none" stroke="#10B981" stroke-width="8" stroke-linecap="round" stroke-dasharray="251" stroke-dashoffset="25"/>
+                        </svg>
+                        <div class="absolute inset-0 flex items-center justify-center">
+                            <span class="text-lg font-bold text-green-600">90</span>
+                        </div>
+                    </div>
+                    <div class="text-sm">
+                        <p class="text-green-600">17 Healthy</p>
+                        <p class="text-yellow-600">1 FN</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Device Profile Cards -->
+        <div class="bg-white rounded-xl shadow-lg p-6">
+            <div class="flex items-center justify-between mb-4">
+                <h3 class="text-lg font-semibold text-gray-800">Individual Device Profiles</h3>
+                <select class="text-sm border border-gray-300 rounded-lg px-3 py-2">
+                    <option value="score-asc">Health Score (Low to High)</option>
+                    <option value="score-desc">Health Score (High to Low)</option>
+                    <option value="name">Device Name</option>
+                </select>
+            </div>
+            
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                <!-- Device 1 - Critical -->
+                <div class="border border-red-200 rounded-lg p-4 bg-red-50 hover:shadow-md transition-shadow cursor-pointer">
+                    <div class="flex items-center justify-between mb-3">
+                        <div>
+                            <span class="font-semibold text-gray-800">core-rtr-legacy-01</span>
+                            <p class="text-xs text-gray-500">ASR-9010 | IOS-XR 6.5.3</p>
+                        </div>
+                        <div class="relative w-14 h-14">
+                            <svg class="w-full h-full transform -rotate-90" viewBox="0 0 100 100">
+                                <circle cx="50" cy="50" r="40" fill="none" stroke="#FEE2E2" stroke-width="8"/>
+                                <circle cx="50" cy="50" r="40" fill="none" stroke="#EF4444" stroke-width="8" stroke-linecap="round" stroke-dasharray="251" stroke-dashoffset="201"/>
+                            </svg>
+                            <div class="absolute inset-0 flex items-center justify-center">
+                                <span class="text-sm font-bold text-red-600">20</span>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="space-y-2">
+                        <div class="flex items-center space-x-2">
+                            <span class="w-2 h-2 bg-red-500 rounded-full"></span>
+                            <span class="text-xs text-gray-600">Past EoL - Unsupported</span>
+                        </div>
+                        <div class="flex items-center space-x-2">
+                            <span class="w-2 h-2 bg-red-500 rounded-full"></span>
+                            <span class="text-xs text-gray-600">2 Critical PSIRTs</span>
+                        </div>
+                        <div class="flex items-center space-x-2">
+                            <span class="w-2 h-2 bg-orange-500 rounded-full"></span>
+                            <span class="text-xs text-gray-600">No patches available</span>
+                        </div>
+                    </div>
+                    <div class="mt-3 pt-3 border-t border-red-200">
+                        <span class="text-xs font-medium text-red-700">IMMEDIATE ACTION REQUIRED</span>
+                    </div>
+                </div>
+                
+                <!-- Device 2 - High Risk -->
+                <div class="border border-orange-200 rounded-lg p-4 bg-orange-50 hover:shadow-md transition-shadow cursor-pointer">
+                    <div class="flex items-center justify-between mb-3">
+                        <div>
+                            <span class="font-semibold text-gray-800">edge-rtr-dc1-01</span>
+                            <p class="text-xs text-gray-500">NCS-5501 | IOS-XR 7.9.1</p>
+                        </div>
+                        <div class="relative w-14 h-14">
+                            <svg class="w-full h-full transform -rotate-90" viewBox="0 0 100 100">
+                                <circle cx="50" cy="50" r="40" fill="none" stroke="#FED7AA" stroke-width="8"/>
+                                <circle cx="50" cy="50" r="40" fill="none" stroke="#F97316" stroke-width="8" stroke-linecap="round" stroke-dasharray="251" stroke-dashoffset="138"/>
+                            </svg>
+                            <div class="absolute inset-0 flex items-center justify-center">
+                                <span class="text-sm font-bold text-orange-600">45</span>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="space-y-2">
+                        <div class="flex items-center space-x-2">
+                            <span class="w-2 h-2 bg-green-500 rounded-full"></span>
+                            <span class="text-xs text-gray-600">Active Support</span>
+                        </div>
+                        <div class="flex items-center space-x-2">
+                            <span class="w-2 h-2 bg-red-500 rounded-full"></span>
+                            <span class="text-xs text-gray-600">1 Critical PSIRT (RCE)</span>
+                        </div>
+                        <div class="flex items-center space-x-2">
+                            <span class="w-2 h-2 bg-green-500 rounded-full"></span>
+                            <span class="text-xs text-gray-600">Fix available: 7.9.2</span>
+                        </div>
+                    </div>
+                    <div class="mt-3 pt-3 border-t border-orange-200">
+                        <span class="text-xs font-medium text-orange-700">UPGRADE RECOMMENDED</span>
+                    </div>
+                </div>
+                
+                <!-- Device 3 - Medium Risk -->
+                <div class="border border-yellow-200 rounded-lg p-4 bg-yellow-50 hover:shadow-md transition-shadow cursor-pointer">
+                    <div class="flex items-center justify-between mb-3">
+                        <div>
+                            <span class="font-semibold text-gray-800">dist-rtr-campus-03</span>
+                            <p class="text-xs text-gray-500">8808-SYS | IOS-XR 7.5.2</p>
+                        </div>
+                        <div class="relative w-14 h-14">
+                            <svg class="w-full h-full transform -rotate-90" viewBox="0 0 100 100">
+                                <circle cx="50" cy="50" r="40" fill="none" stroke="#FEF3C7" stroke-width="8"/>
+                                <circle cx="50" cy="50" r="40" fill="none" stroke="#F59E0B" stroke-width="8" stroke-linecap="round" stroke-dasharray="251" stroke-dashoffset="88"/>
+                            </svg>
+                            <div class="absolute inset-0 flex items-center justify-center">
+                                <span class="text-sm font-bold text-yellow-600">65</span>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="space-y-2">
+                        <div class="flex items-center space-x-2">
+                            <span class="w-2 h-2 bg-orange-500 rounded-full"></span>
+                            <span class="text-xs text-gray-600">EoS in 45 days</span>
+                        </div>
+                        <div class="flex items-center space-x-2">
+                            <span class="w-2 h-2 bg-yellow-500 rounded-full"></span>
+                            <span class="text-xs text-gray-600">1 High PSIRT</span>
+                        </div>
+                        <div class="flex items-center space-x-2">
+                            <span class="w-2 h-2 bg-purple-500 rounded-full"></span>
+                            <span class="text-xs text-gray-600">1 Field Notice</span>
+                        </div>
+                    </div>
+                    <div class="mt-3 pt-3 border-t border-yellow-200">
+                        <span class="text-xs font-medium text-yellow-700">PLAN UPGRADE</span>
+                    </div>
+                </div>
+                
+                <!-- Device 4 - Healthy -->
+                <div class="border border-green-200 rounded-lg p-4 hover:shadow-md transition-shadow cursor-pointer">
+                    <div class="flex items-center justify-between mb-3">
+                        <div>
+                            <span class="font-semibold text-gray-800">core-rtr-hq-02</span>
+                            <p class="text-xs text-gray-500">8818-SYS | IOS-XR 7.10.1</p>
+                        </div>
+                        <div class="relative w-14 h-14">
+                            <svg class="w-full h-full transform -rotate-90" viewBox="0 0 100 100">
+                                <circle cx="50" cy="50" r="40" fill="none" stroke="#D1FAE5" stroke-width="8"/>
+                                <circle cx="50" cy="50" r="40" fill="none" stroke="#10B981" stroke-width="8" stroke-linecap="round" stroke-dasharray="251" stroke-dashoffset="13"/>
+                            </svg>
+                            <div class="absolute inset-0 flex items-center justify-center">
+                                <span class="text-sm font-bold text-green-600">95</span>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="space-y-2">
+                        <div class="flex items-center space-x-2">
+                            <span class="w-2 h-2 bg-green-500 rounded-full"></span>
+                            <span class="text-xs text-gray-600">Active Support (3+ years)</span>
+                        </div>
+                        <div class="flex items-center space-x-2">
+                            <span class="w-2 h-2 bg-green-500 rounded-full"></span>
+                            <span class="text-xs text-gray-600">No active PSIRTs</span>
+                        </div>
+                        <div class="flex items-center space-x-2">
+                            <span class="w-2 h-2 bg-green-500 rounded-full"></span>
+                            <span class="text-xs text-gray-600">Latest stable release</span>
+                        </div>
+                    </div>
+                    <div class="mt-3 pt-3 border-t border-green-200">
+                        <span class="text-xs font-medium text-green-700">FULLY COMPLIANT</span>
+                    </div>
+                </div>
+                
+                <!-- Device 5 - Healthy -->
+                <div class="border border-green-200 rounded-lg p-4 hover:shadow-md transition-shadow cursor-pointer">
+                    <div class="flex items-center justify-between mb-3">
+                        <div>
+                            <span class="font-semibold text-gray-800">wan-edge-site12</span>
+                            <p class="text-xs text-gray-500">NCS-540 | IOS-XR 7.10.1</p>
+                        </div>
+                        <div class="relative w-14 h-14">
+                            <svg class="w-full h-full transform -rotate-90" viewBox="0 0 100 100">
+                                <circle cx="50" cy="50" r="40" fill="none" stroke="#D1FAE5" stroke-width="8"/>
+                                <circle cx="50" cy="50" r="40" fill="none" stroke="#10B981" stroke-width="8" stroke-linecap="round" stroke-dasharray="251" stroke-dashoffset="25"/>
+                            </svg>
+                            <div class="absolute inset-0 flex items-center justify-center">
+                                <span class="text-sm font-bold text-green-600">90</span>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="space-y-2">
+                        <div class="flex items-center space-x-2">
+                            <span class="w-2 h-2 bg-green-500 rounded-full"></span>
+                            <span class="text-xs text-gray-600">Active Support</span>
+                        </div>
+                        <div class="flex items-center space-x-2">
+                            <span class="w-2 h-2 bg-green-500 rounded-full"></span>
+                            <span class="text-xs text-gray-600">No active PSIRTs</span>
+                        </div>
+                        <div class="flex items-center space-x-2">
+                            <span class="w-2 h-2 bg-green-500 rounded-full"></span>
+                            <span class="text-xs text-gray-600">No Field Notices</span>
+                        </div>
+                    </div>
+                    <div class="mt-3 pt-3 border-t border-green-200">
+                        <span class="text-xs font-medium text-green-700">FULLY COMPLIANT</span>
+                    </div>
+                </div>
+                
+                <!-- Device 6 - Minor Issue -->
+                <div class="border border-blue-200 rounded-lg p-4 hover:shadow-md transition-shadow cursor-pointer">
+                    <div class="flex items-center justify-between mb-3">
+                        <div>
+                            <span class="font-semibold text-gray-800">access-sw-bldg4</span>
+                            <p class="text-xs text-gray-500">NCS-5501 | IOS-XR 7.8.2</p>
+                        </div>
+                        <div class="relative w-14 h-14">
+                            <svg class="w-full h-full transform -rotate-90" viewBox="0 0 100 100">
+                                <circle cx="50" cy="50" r="40" fill="none" stroke="#DBEAFE" stroke-width="8"/>
+                                <circle cx="50" cy="50" r="40" fill="none" stroke="#3B82F6" stroke-width="8" stroke-linecap="round" stroke-dasharray="251" stroke-dashoffset="50"/>
+                            </svg>
+                            <div class="absolute inset-0 flex items-center justify-center">
+                                <span class="text-sm font-bold text-blue-600">80</span>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="space-y-2">
+                        <div class="flex items-center space-x-2">
+                            <span class="w-2 h-2 bg-green-500 rounded-full"></span>
+                            <span class="text-xs text-gray-600">Active Support</span>
+                        </div>
+                        <div class="flex items-center space-x-2">
+                            <span class="w-2 h-2 bg-yellow-500 rounded-full"></span>
+                            <span class="text-xs text-gray-600">1 Medium PSIRT</span>
+                        </div>
+                        <div class="flex items-center space-x-2">
+                            <span class="w-2 h-2 bg-green-500 rounded-full"></span>
+                            <span class="text-xs text-gray-600">Fix available: 7.9.2</span>
+                        </div>
+                    </div>
+                    <div class="mt-3 pt-3 border-t border-blue-200">
+                        <span class="text-xs font-medium text-blue-700">SCHEDULE UPDATE</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Widget Library Sidebar -->
+<div id="widget-library" class="fixed right-0 top-14 h-[calc(100vh-3.5rem)] w-96 bg-white shadow-2xl transform translate-x-full transition-transform duration-300 z-40 flex flex-col">
+    <div class="bg-gradient-to-r from-purple-600 to-indigo-600 p-4 flex items-center justify-between">
+        <div class="flex items-center space-x-2 text-white">
+            <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 5a1 1 0 011-1h14a1 1 0 011 1v2a1 1 0 01-1 1H5a1 1 0 01-1-1V5zM4 13a1 1 0 011-1h6a1 1 0 011 1v6a1 1 0 01-1 1H5a1 1 0 01-1-1v-6zM16 13a1 1 0 011-1h2a1 1 0 011 1v6a1 1 0 01-1 1h-2a1 1 0 01-1-1v-6z"/>
+            </svg>
+            <span class="font-semibold">Widget Library</span>
+        </div>
+        <button onclick="closeWidgetLibrary()" class="text-white hover:text-gray-200">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
+            </svg>
+        </button>
+    </div>
+    
+    <div class="p-4 border-b border-gray-200">
+        <input type="text" id="widget-search" placeholder="Search widgets..." 
+            class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-purple-500" oninput="filterWidgets(this.value)">
+    </div>
+    
+    <div class="flex-1 overflow-y-auto p-4 space-y-3" id="widget-list">
+        <!-- Metric Widgets -->
+        <div class="text-xs font-semibold text-gray-400 uppercase tracking-wider mb-2">Metric Cards</div>
+        
+        <div class="widget-item p-3 bg-gray-50 rounded-lg border border-gray-200 hover:bg-purple-50 hover:border-purple-300 cursor-pointer transition-colors" onclick="addWidget('metric-card')">
+            <div class="flex items-center space-x-3">
+                <div class="w-10 h-10 bg-blue-100 rounded-lg flex items-center justify-center">
+                    <svg class="w-5 h-5 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/>
+                    </svg>
+                </div>
+                <div>
+                    <p class="font-medium text-gray-800">Single Metric Card</p>
+                    <p class="text-xs text-gray-500">Display a single KPI with trend</p>
+                </div>
+            </div>
+        </div>
+        
+        <div class="widget-item p-3 bg-gray-50 rounded-lg border border-gray-200 hover:bg-purple-50 hover:border-purple-300 cursor-pointer transition-colors" onclick="addWidget('metric-row')">
+            <div class="flex items-center space-x-3">
+                <div class="w-10 h-10 bg-green-100 rounded-lg flex items-center justify-center">
+                    <svg class="w-5 h-5 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"/>
+                    </svg>
+                </div>
+                <div>
+                    <p class="font-medium text-gray-800">Metric Row (4 Cards)</p>
+                    <p class="text-xs text-gray-500">Row of 4 customizable KPIs</p>
+                </div>
+            </div>
+        </div>
+        
+        <div class="widget-item p-3 bg-gray-50 rounded-lg border border-gray-200 hover:bg-purple-50 hover:border-purple-300 cursor-pointer transition-colors" onclick="addWidget('health-gauge')">
+            <div class="flex items-center space-x-3">
+                <div class="w-10 h-10 bg-purple-100 rounded-lg flex items-center justify-center">
+                    <svg class="w-5 h-5 text-purple-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"/>
+                    </svg>
+                </div>
+                <div>
+                    <p class="font-medium text-gray-800">Health Score Gauge</p>
+                    <p class="text-xs text-gray-500">Circular health score display</p>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Data Tables -->
+        <div class="text-xs font-semibold text-gray-400 uppercase tracking-wider mb-2 mt-4">Data Tables</div>
+        
+        <div class="widget-item p-3 bg-gray-50 rounded-lg border border-gray-200 hover:bg-purple-50 hover:border-purple-300 cursor-pointer transition-colors" onclick="addWidget('eox-table')">
+            <div class="flex items-center space-x-3">
+                <div class="w-10 h-10 bg-orange-100 rounded-lg flex items-center justify-center">
+                    <svg class="w-5 h-5 text-orange-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                    </svg>
+                </div>
+                <div>
+                    <p class="font-medium text-gray-800">EoX Risk Table</p>
+                    <p class="text-xs text-gray-500">Lifecycle at-risk assets</p>
+                </div>
+            </div>
+        </div>
+        
+        <div class="widget-item p-3 bg-gray-50 rounded-lg border border-gray-200 hover:bg-purple-50 hover:border-purple-300 cursor-pointer transition-colors" onclick="addWidget('psirt-table')">
+            <div class="flex items-center space-x-3">
+                <div class="w-10 h-10 bg-red-100 rounded-lg flex items-center justify-center">
+                    <svg class="w-5 h-5 text-red-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/>
+                    </svg>
+                </div>
+                <div>
+                    <p class="font-medium text-gray-800">PSIRT Advisory Table</p>
+                    <p class="text-xs text-gray-500">Active security advisories</p>
+                </div>
+            </div>
+        </div>
+        
+        <div class="widget-item p-3 bg-gray-50 rounded-lg border border-gray-200 hover:bg-purple-50 hover:border-purple-300 cursor-pointer transition-colors" onclick="addWidget('device-table')">
+            <div class="flex items-center space-x-3">
+                <div class="w-10 h-10 bg-cyan-100 rounded-lg flex items-center justify-center">
+                    <svg class="w-5 h-5 text-cyan-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 12h14M5 12a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v4a2 2 0 01-2 2M5 12a2 2 0 00-2 2v4a2 2 0 002 2h14a2 2 0 002-2v-4a2 2 0 00-2-2"/>
+                    </svg>
+                </div>
+                <div>
+                    <p class="font-medium text-gray-800">Device Inventory Table</p>
+                    <p class="text-xs text-gray-500">Device list with health status</p>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Charts -->
+        <div class="text-xs font-semibold text-gray-400 uppercase tracking-wider mb-2 mt-4">Charts & Visualizations</div>
+        
+        <div class="widget-item p-3 bg-gray-50 rounded-lg border border-gray-200 hover:bg-purple-50 hover:border-purple-300 cursor-pointer transition-colors" onclick="addWidget('trend-chart')">
+            <div class="flex items-center space-x-3">
+                <div class="w-10 h-10 bg-indigo-100 rounded-lg flex items-center justify-center">
+                    <svg class="w-5 h-5 text-indigo-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 12l3-3 3 3 4-4M8 21l4-4 4 4M3 4h18M4 4h16v12a1 1 0 01-1 1H5a1 1 0 01-1-1V4z"/>
+                    </svg>
+                </div>
+                <div>
+                    <p class="font-medium text-gray-800">Trend Line Chart</p>
+                    <p class="text-xs text-gray-500">Time-series data visualization</p>
+                </div>
+            </div>
+        </div>
+        
+        <div class="widget-item p-3 bg-gray-50 rounded-lg border border-gray-200 hover:bg-purple-50 hover:border-purple-300 cursor-pointer transition-colors" onclick="addWidget('bar-chart')">
+            <div class="flex items-center space-x-3">
+                <div class="w-10 h-10 bg-teal-100 rounded-lg flex items-center justify-center">
+                    <svg class="w-5 h-5 text-teal-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/>
+                    </svg>
+                </div>
+                <div>
+                    <p class="font-medium text-gray-800">Distribution Bar Chart</p>
+                    <p class="text-xs text-gray-500">Category distribution view</p>
+                </div>
+            </div>
+        </div>
+        
+        <div class="widget-item p-3 bg-gray-50 rounded-lg border border-gray-200 hover:bg-purple-50 hover:border-purple-300 cursor-pointer transition-colors" onclick="addWidget('timeline')">
+            <div class="flex items-center space-x-3">
+                <div class="w-10 h-10 bg-yellow-100 rounded-lg flex items-center justify-center">
+                    <svg class="w-5 h-5 text-yellow-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/>
+                    </svg>
+                </div>
+                <div>
+                    <p class="font-medium text-gray-800">EoX Timeline</p>
+                    <p class="text-xs text-gray-500">Upcoming EoS/EoL milestones</p>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Custom -->
+        <div class="text-xs font-semibold text-gray-400 uppercase tracking-wider mb-2 mt-4">Custom</div>
+        
+        <div class="widget-item p-3 bg-gray-50 rounded-lg border border-gray-200 hover:bg-purple-50 hover:border-purple-300 cursor-pointer transition-colors" onclick="addWidget('custom-metric')">
+            <div class="flex items-center space-x-3">
+                <div class="w-10 h-10 bg-pink-100 rounded-lg flex items-center justify-center">
+                    <svg class="w-5 h-5 text-pink-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6v6m0 0v6m0-6h6m-6 0H6"/>
+                    </svg>
+                </div>
+                <div>
+                    <p class="font-medium text-gray-800">Custom Metric</p>
+                    <p class="text-xs text-gray-500">Define your own metric query</p>
+                </div>
+            </div>
+        </div>
+        
+        <div class="widget-item p-3 bg-gray-50 rounded-lg border border-gray-200 hover:bg-purple-50 hover:border-purple-300 cursor-pointer transition-colors" onclick="addWidget('text-panel')">
+            <div class="flex items-center space-x-3">
+                <div class="w-10 h-10 bg-gray-200 rounded-lg flex items-center justify-center">
+                    <svg class="w-5 h-5 text-gray-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16m-7 6h7"/>
+                    </svg>
+                </div>
+                <div>
+                    <p class="font-medium text-gray-800">Text / Markdown Panel</p>
+                    <p class="text-xs text-gray-500">Notes, descriptions, links</p>
+                </div>
+            </div>
+        </div>
+        
+        <div class="widget-item p-3 bg-gray-50 rounded-lg border border-gray-200 hover:bg-purple-50 hover:border-purple-300 cursor-pointer transition-colors" onclick="addWidget('iframe-embed')">
+            <div class="flex items-center space-x-3">
+                <div class="w-10 h-10 bg-blue-100 rounded-lg flex items-center justify-center">
+                    <svg class="w-5 h-5 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"/>
+                    </svg>
+                </div>
+                <div>
+                    <p class="font-medium text-gray-800">External Embed</p>
+                    <p class="text-xs text-gray-500">Embed Grafana, external dashboards</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Widget Configuration Modal -->
+<div id="widget-config-modal" class="fixed inset-0 bg-black bg-opacity-50 z-50 hidden flex items-center justify-center">
+    <div class="bg-white rounded-xl shadow-2xl w-full max-w-lg max-h-[90vh] overflow-hidden">
+        <div class="bg-gradient-to-r from-purple-600 to-indigo-600 p-4 text-white flex items-center justify-between">
+            <h3 class="font-semibold" id="config-modal-title">Configure Widget</h3>
+            <button onclick="closeConfigModal()" class="text-white hover:text-gray-200">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
+                </svg>
+            </button>
+        </div>
+        <div class="p-6 overflow-y-auto max-h-[calc(90vh-140px)]" id="config-modal-content">
+            <!-- Configuration form will be populated dynamically -->
+        </div>
+        <div class="p-4 bg-gray-50 border-t border-gray-200 flex justify-end space-x-3">
+            <button onclick="closeConfigModal()" class="px-4 py-2 text-gray-700 hover:bg-gray-100 rounded-lg">Cancel</button>
+            <button onclick="saveWidgetConfig()" class="px-4 py-2 bg-purple-600 text-white rounded-lg hover:bg-purple-700">Save Changes</button>
+        </div>
+    </div>
+</div>
+
+<script>
+    // Dashboard state
+    let editMode = false;
+    let currentTab = 'overview';
+    let targetTabForWidget = 'overview';
+    let currentConfigWidget = null;
+    let customPanelCounter = 0;
+    
+    // Dashboard configuration (persisted to localStorage)
+    let dashboardConfig = {
+        tabs: ['overview', 'lifecycle', 'security', 'profiles', 'custom'],
+        customPanels: [],
+        panelOrder: {
+            overview: ['fleet-health-score', 'quick-stats', 'alerts-table'],
+            custom: []
+        }
+    };
+    
+    // Load saved config
+    function loadDashboardConfig() {
+        const saved = localStorage.getItem('odis_dashboard_config');
+        if (saved) {
+            try {
+                dashboardConfig = JSON.parse(saved);
+                renderCustomPanels();
+            } catch (e) {
+                console.error('Failed to load dashboard config:', e);
+            }
+        }
+    }
+    
+    // Save config
+    function saveDashboardConfig() {
+        localStorage.setItem('odis_dashboard_config', JSON.stringify(dashboardConfig));
+    }
+    
+    // Toggle edit mode
+    function toggleEditMode() {
+        editMode = !editMode;
+        const editBtn = document.getElementById('edit-mode-btn');
+        const editBanner = document.getElementById('edit-banner');
+        const addTabBtn = document.getElementById('add-tab-btn');
+        
+        if (editMode) {
+            editBtn.classList.remove('bg-white', 'text-gray-700', 'border-gray-300');
+            editBtn.classList.add('bg-purple-600', 'text-white', 'border-purple-600');
+            editBtn.innerHTML = `<svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg><span>Done</span>`;
+            editBanner.classList.remove('hidden');
+            addTabBtn.classList.remove('hidden');
+            
+            // Show panel controls and add buttons
+            document.querySelectorAll('.panel-controls').forEach(el => el.classList.remove('hidden'));
+            document.querySelectorAll('.panel-wrapper').forEach(el => {
+                el.classList.add('relative', 'border-2', 'border-dashed', 'border-purple-300', 'rounded-xl', 'p-2');
+            });
+            document.querySelectorAll('[id^="add-panel-btn"]').forEach(el => el.classList.remove('hidden'));
+            document.getElementById('custom-empty-state')?.classList.add('hidden');
+        } else {
+            saveDashboard();
+        }
+    }
+    
+    function saveDashboard() {
+        editMode = false;
+        const editBtn = document.getElementById('edit-mode-btn');
+        const editBanner = document.getElementById('edit-banner');
+        const addTabBtn = document.getElementById('add-tab-btn');
+        
+        editBtn.classList.add('bg-white', 'text-gray-700', 'border-gray-300');
+        editBtn.classList.remove('bg-purple-600', 'text-white', 'border-purple-600');
+        editBtn.innerHTML = `<svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg><span>Customize</span>`;
+        editBanner.classList.add('hidden');
+        addTabBtn.classList.add('hidden');
+        
+        // Hide panel controls and add buttons
+        document.querySelectorAll('.panel-controls').forEach(el => el.classList.add('hidden'));
+        document.querySelectorAll('.panel-wrapper').forEach(el => {
+            el.classList.remove('border-2', 'border-dashed', 'border-purple-300', 'p-2');
+        });
+        document.querySelectorAll('[id^="add-panel-btn"]').forEach(el => el.classList.add('hidden'));
+        
+        // Show empty state if no custom panels
+        if (dashboardConfig.customPanels.length === 0) {
+            document.getElementById('custom-empty-state')?.classList.remove('hidden');
+        }
+        
+        closeWidgetLibrary();
+        saveDashboardConfig();
+        
+        showNotification('Dashboard saved successfully!');
+    }
+    
+    function resetDashboard() {
+        if (confirm('Reset dashboard to default layout? This will remove all custom panels.')) {
+            localStorage.removeItem('odis_dashboard_config');
+            location.reload();
+        }
+    }
+    
+    // Tab switching
+    function switchTab(tabName) {
+        currentTab = tabName;
+        document.querySelectorAll('.tab-content').forEach(el => el.classList.add('hidden'));
+        document.querySelectorAll('.tab-btn').forEach(btn => {
+            btn.classList.remove('border-cisco-blue', 'text-cisco-blue');
+            btn.classList.add('border-transparent', 'text-gray-500');
+        });
+        
+        document.getElementById('content-' + tabName).classList.remove('hidden');
+        const activeBtn = document.getElementById('tab-' + tabName);
+        activeBtn.classList.remove('border-transparent', 'text-gray-500');
+        activeBtn.classList.add('border-cisco-blue', 'text-cisco-blue');
+    }
+    
+    // Widget Library
+    function openWidgetLibrary(targetTab) {
+        targetTabForWidget = targetTab || currentTab;
+        document.getElementById('widget-library').classList.remove('translate-x-full');
+    }
+    
+    function closeWidgetLibrary() {
+        document.getElementById('widget-library').classList.add('translate-x-full');
+    }
+    
+    function filterWidgets(query) {
+        const items = document.querySelectorAll('.widget-item');
+        items.forEach(item => {
+            const text = item.textContent.toLowerCase();
+            item.style.display = text.includes(query.toLowerCase()) ? 'block' : 'none';
+        });
+    }
+    
+    // Add widget
+    function addWidget(widgetType) {
+        customPanelCounter++;
+        const panelId = `custom-panel-${customPanelCounter}`;
+        
+        const widget = {
+            id: panelId,
+            type: widgetType,
+            title: getWidgetDefaultTitle(widgetType),
+            config: getWidgetDefaultConfig(widgetType)
+        };
+        
+        dashboardConfig.customPanels.push(widget);
+        
+        if (targetTabForWidget === 'custom') {
+            dashboardConfig.panelOrder.custom.push(panelId);
+        }
+        
+        renderCustomPanels();
+        closeWidgetLibrary();
+        
+        // Switch to custom tab if adding there
+        if (targetTabForWidget === 'custom') {
+            switchTab('custom');
+        }
+        
+        showNotification(`Added ${widget.title} panel`);
+    }
+    
+    function getWidgetDefaultTitle(type) {
+        const titles = {
+            'metric-card': 'Custom Metric',
+            'metric-row': 'Metrics Overview',
+            'health-gauge': 'Health Score',
+            'eox-table': 'EoX Risk Assets',
+            'psirt-table': 'Security Advisories',
+            'device-table': 'Device Inventory',
+            'trend-chart': 'Trend Analysis',
+            'bar-chart': 'Distribution Chart',
+            'timeline': 'EoX Timeline',
+            'custom-metric': 'Custom Query',
+            'text-panel': 'Notes',
+            'iframe-embed': 'External Dashboard'
+        };
+        return titles[type] || 'New Panel';
+    }
+    
+    function getWidgetDefaultConfig(type) {
+        const configs = {
+            'metric-card': { metric: 'device_count', label: 'Total Devices', color: 'blue' },
+            'metric-row': { metrics: ['healthy', 'warning', 'critical', 'unknown'] },
+            'health-gauge': { score: 72, showTrend: true },
+            'eox-table': { filter: 'all', limit: 10 },
+            'psirt-table': { severity: 'all', limit: 10 },
+            'device-table': { columns: ['name', 'pid', 'os', 'health'], limit: 20 },
+            'trend-chart': { metric: 'health_score', period: '7d' },
+            'bar-chart': { groupBy: 'category', metric: 'issue_count' },
+            'timeline': { period: '24m', showMilestones: true },
+            'custom-metric': { query: '', dataSource: 'oni' },
+            'text-panel': { content: '# My Notes\n\nAdd your notes here...' },
+            'iframe-embed': { url: '', height: 400 }
+        };
+        return configs[type] || {};
+    }
+    
+    // Render custom panels
+    function renderCustomPanels() {
+        const container = document.getElementById('custom-panels');
+        container.innerHTML = '';
+        
+        dashboardConfig.customPanels.forEach(panel => {
+            const html = generatePanelHTML(panel);
+            container.insertAdjacentHTML('beforeend', html);
+        });
+        
+        // Update empty state visibility
+        const emptyState = document.getElementById('custom-empty-state');
+        if (emptyState) {
+            if (dashboardConfig.customPanels.length > 0) {
+                emptyState.classList.add('hidden');
+            } else if (!editMode) {
+                emptyState.classList.remove('hidden');
+            }
+        }
+    }
+    
+    function generatePanelHTML(panel) {
+        const editClass = editMode ? 'relative border-2 border-dashed border-purple-300 rounded-xl p-2' : '';
+        const controlsClass = editMode ? '' : 'hidden';
+        
+        let content = '';
+        switch (panel.type) {
+            case 'metric-card':
+                content = `
+                    <div class="bg-white rounded-xl shadow p-6 border-l-4 border-${panel.config.color || 'blue'}-500">
+                        <div class="flex items-center justify-between">
+                            <div>
+                                <p class="text-sm text-gray-500">${panel.title}</p>
+                                <p class="text-3xl font-bold text-${panel.config.color || 'blue'}-600">--</p>
+                            </div>
+                            <div class="w-12 h-12 bg-${panel.config.color || 'blue'}-100 rounded-full flex items-center justify-center">
+                                <svg class="w-6 h-6 text-${panel.config.color || 'blue'}-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/>
+                                </svg>
+                            </div>
+                        </div>
+                    </div>`;
+                break;
+            case 'health-gauge':
+                content = `
+                    <div class="bg-gradient-to-br from-cisco-dark to-cisco-blue rounded-xl shadow-lg p-6 text-white">
+                        <h3 class="text-lg font-semibold opacity-90 mb-4">${panel.title}</h3>
+                        <div class="flex items-center justify-center">
+                            <div class="relative w-32 h-32">
+                                <svg class="w-full h-full transform -rotate-90" viewBox="0 0 100 100">
+                                    <circle cx="50" cy="50" r="45" fill="none" stroke="rgba(255,255,255,0.2)" stroke-width="10"/>
+                                    <circle cx="50" cy="50" r="45" fill="none" stroke="#10B981" stroke-width="10" stroke-linecap="round" stroke-dasharray="283" stroke-dashoffset="80"/>
+                                </svg>
+                                <div class="absolute inset-0 flex flex-col items-center justify-center">
+                                    <span class="text-3xl font-bold">${panel.config.score || '--'}</span>
+                                    <span class="text-xs opacity-75">/ 100</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>`;
+                break;
+            case 'text-panel':
+                content = `
+                    <div class="bg-white rounded-xl shadow-lg p-6">
+                        <h3 class="text-lg font-semibold text-gray-800 mb-3">${panel.title}</h3>
+                        <div class="prose prose-sm max-w-none text-gray-600">
+                            ${panel.config.content || 'Click configure to add content...'}
+                        </div>
+                    </div>`;
+                break;
+            case 'iframe-embed':
+                content = `
+                    <div class="bg-white rounded-xl shadow-lg p-6">
+                        <h3 class="text-lg font-semibold text-gray-800 mb-3">${panel.title}</h3>
+                        ${panel.config.url ? 
+                            `<iframe src="${panel.config.url}" class="w-full rounded-lg border border-gray-200" style="height: ${panel.config.height || 400}px"></iframe>` :
+                            `<div class="h-48 bg-gray-100 rounded-lg flex items-center justify-center text-gray-500">Click configure to set embed URL</div>`
+                        }
+                    </div>`;
+                break;
+            default:
+                content = `
+                    <div class="bg-white rounded-xl shadow-lg p-6">
+                        <h3 class="text-lg font-semibold text-gray-800 mb-3">${panel.title}</h3>
+                        <div class="h-32 bg-gray-50 rounded-lg flex items-center justify-center text-gray-400">
+                            <span>Widget: ${panel.type}</span>
+                        </div>
+                    </div>`;
+        }
+        
+        return `
+            <div class="panel-wrapper ${editClass}" data-panel-id="${panel.id}">
+                <div class="panel-controls ${controlsClass} absolute -top-2 -right-2 z-10 flex space-x-1">
+                    <button onclick="configurePanel('${panel.id}')" class="p-1.5 bg-white shadow rounded-full hover:bg-gray-100" title="Configure">
+                        <svg class="w-4 h-4 text-gray-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/>
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/>
+                        </svg>
+                    </button>
+                    <button onclick="movePanel('${panel.id}', 'up')" class="p-1.5 bg-white shadow rounded-full hover:bg-gray-100" title="Move Up">
+                        <svg class="w-4 h-4 text-gray-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 15l7-7 7 7"/>
+                        </svg>
+                    </button>
+                    <button onclick="movePanel('${panel.id}', 'down')" class="p-1.5 bg-white shadow rounded-full hover:bg-gray-100" title="Move Down">
+                        <svg class="w-4 h-4 text-gray-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/>
+                        </svg>
+                    </button>
+                    <button onclick="removePanel('${panel.id}')" class="p-1.5 bg-red-500 shadow rounded-full hover:bg-red-600" title="Remove">
+                        <svg class="w-4 h-4 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
+                        </svg>
+                    </button>
+                </div>
+                ${content}
+            </div>
+        `;
+    }
+    
+    // Panel operations
+    function configurePanel(panelId) {
+        const panel = dashboardConfig.customPanels.find(p => p.id === panelId);
+        if (!panel) {
+            // Built-in panel
+            currentConfigWidget = { id: panelId, type: 'builtin', title: panelId };
+        } else {
+            currentConfigWidget = panel;
+        }
+        
+        const modal = document.getElementById('widget-config-modal');
+        const title = document.getElementById('config-modal-title');
+        const content = document.getElementById('config-modal-content');
+        
+        title.textContent = `Configure: ${currentConfigWidget.title || panelId}`;
+        content.innerHTML = generateConfigForm(currentConfigWidget);
+        
+        modal.classList.remove('hidden');
+    }
+    
+    function generateConfigForm(widget) {
+        if (widget.type === 'builtin') {
+            return `
+                <div class="space-y-4">
+                    <p class="text-gray-600">This is a built-in panel. Limited configuration options are available.</p>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1">Visibility</label>
+                        <select class="w-full px-3 py-2 border border-gray-300 rounded-lg">
+                            <option>Visible</option>
+                            <option>Hidden</option>
+                        </select>
+                    </div>
+                </div>
+            `;
+        }
+        
+        let formFields = `
+            <div class="space-y-4">
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Panel Title</label>
+                    <input type="text" id="config-title" value="${widget.title || ''}" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500">
+                </div>
+        `;
+        
+        switch (widget.type) {
+            case 'metric-card':
+                formFields += `
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1">Data Source</label>
+                        <select id="config-datasource" class="w-full px-3 py-2 border border-gray-300 rounded-lg">
+                            <option value="oni">ONI (Device Inventory)</option>
+                            <option value="mimir">Mimir (Lifecycle Data)</option>
+                            <option value="psirt">Security Advisories</option>
+                            <option value="custom">Custom Query</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1">Metric</label>
+                        <select id="config-metric" class="w-full px-3 py-2 border border-gray-300 rounded-lg">
+                            <option value="device_count">Total Device Count</option>
+                            <option value="healthy_count">Healthy Devices</option>
+                            <option value="at_risk_count">At-Risk Devices</option>
+                            <option value="eox_count">EoX Affected</option>
+                            <option value="psirt_count">PSIRT Affected</option>
+                            <option value="health_score">Fleet Health Score</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1">Color Theme</label>
+                        <div class="flex space-x-2">
+                            <button type="button" onclick="selectColor('blue')" class="w-8 h-8 bg-blue-500 rounded-full border-2 border-transparent hover:border-gray-400"></button>
+                            <button type="button" onclick="selectColor('green')" class="w-8 h-8 bg-green-500 rounded-full border-2 border-transparent hover:border-gray-400"></button>
+                            <button type="button" onclick="selectColor('orange')" class="w-8 h-8 bg-orange-500 rounded-full border-2 border-transparent hover:border-gray-400"></button>
+                            <button type="button" onclick="selectColor('red')" class="w-8 h-8 bg-red-500 rounded-full border-2 border-transparent hover:border-gray-400"></button>
+                            <button type="button" onclick="selectColor('purple')" class="w-8 h-8 bg-purple-500 rounded-full border-2 border-transparent hover:border-gray-400"></button>
+                        </div>
+                        <input type="hidden" id="config-color" value="${widget.config?.color || 'blue'}">
+                    </div>
+                `;
+                break;
+            case 'text-panel':
+                formFields += `
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1">Content (Markdown supported)</label>
+                        <textarea id="config-content" rows="8" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 font-mono text-sm">${widget.config?.content || ''}</textarea>
+                    </div>
+                `;
+                break;
+            case 'iframe-embed':
+                formFields += `
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1">Embed URL</label>
+                        <input type="url" id="config-url" value="${widget.config?.url || ''}" placeholder="https://grafana.example.com/dashboard/..." class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1">Height (px)</label>
+                        <input type="number" id="config-height" value="${widget.config?.height || 400}" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500">
+                    </div>
+                `;
+                break;
+            case 'custom-metric':
+                formFields += `
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1">Data Source</label>
+                        <select id="config-datasource" class="w-full px-3 py-2 border border-gray-300 rounded-lg">
+                            <option value="oni">ONI (Device Inventory)</option>
+                            <option value="mimir">Mimir (Lifecycle Data)</option>
+                            <option value="api">Custom API Endpoint</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1">Query / Filter</label>
+                        <textarea id="config-query" rows="4" placeholder="e.g., pid:8818-SYS AND status:at_risk" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 font-mono text-sm">${widget.config?.query || ''}</textarea>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1">Aggregation</label>
+                        <select id="config-aggregation" class="w-full px-3 py-2 border border-gray-300 rounded-lg">
+                            <option value="count">Count</option>
+                            <option value="sum">Sum</option>
+                            <option value="avg">Average</option>
+                            <option value="min">Minimum</option>
+                            <option value="max">Maximum</option>
+                        </select>
+                    </div>
+                `;
+                break;
+            default:
+                formFields += `
+                    <p class="text-gray-500">Configuration options for this widget type coming soon.</p>
+                `;
+        }
+        
+        formFields += `</div>`;
+        return formFields;
+    }
+    
+    function selectColor(color) {
+        document.getElementById('config-color').value = color;
+        // Update visual selection
+        document.querySelectorAll('#config-modal-content button[onclick^="selectColor"]').forEach(btn => {
+            btn.classList.remove('border-gray-800');
+            btn.classList.add('border-transparent');
+        });
+        event.target.classList.remove('border-transparent');
+        event.target.classList.add('border-gray-800');
+    }
+    
+    function saveWidgetConfig() {
+        if (!currentConfigWidget || currentConfigWidget.type === 'builtin') {
+            closeConfigModal();
+            return;
+        }
+        
+        const panel = dashboardConfig.customPanels.find(p => p.id === currentConfigWidget.id);
+        if (panel) {
+            panel.title = document.getElementById('config-title')?.value || panel.title;
+            
+            // Save type-specific config
+            const colorEl = document.getElementById('config-color');
+            if (colorEl) panel.config.color = colorEl.value;
+            
+            const contentEl = document.getElementById('config-content');
+            if (contentEl) panel.config.content = contentEl.value;
+            
+            const urlEl = document.getElementById('config-url');
+            if (urlEl) panel.config.url = urlEl.value;
+            
+            const heightEl = document.getElementById('config-height');
+            if (heightEl) panel.config.height = parseInt(heightEl.value) || 400;
+            
+            const queryEl = document.getElementById('config-query');
+            if (queryEl) panel.config.query = queryEl.value;
+        }
+        
+        renderCustomPanels();
+        closeConfigModal();
+        showNotification('Panel configuration saved');
+    }
+    
+    function closeConfigModal() {
+        document.getElementById('widget-config-modal').classList.add('hidden');
+        currentConfigWidget = null;
+    }
+    
+    function movePanel(panelId, direction) {
+        const idx = dashboardConfig.customPanels.findIndex(p => p.id === panelId);
+        if (idx === -1) return;
+        
+        const newIdx = direction === 'up' ? idx - 1 : idx + 1;
+        if (newIdx < 0 || newIdx >= dashboardConfig.customPanels.length) return;
+        
+        // Swap
+        const temp = dashboardConfig.customPanels[idx];
+        dashboardConfig.customPanels[idx] = dashboardConfig.customPanels[newIdx];
+        dashboardConfig.customPanels[newIdx] = temp;
+        
+        renderCustomPanels();
+    }
+    
+    function removePanel(panelId) {
+        if (confirm('Remove this panel from your dashboard?')) {
+            dashboardConfig.customPanels = dashboardConfig.customPanels.filter(p => p.id !== panelId);
+            renderCustomPanels();
+            showNotification('Panel removed');
+        }
+    }
+    
+    function addNewTab() {
+        const tabName = prompt('Enter tab name:');
+        if (tabName && tabName.trim()) {
+            showNotification(`Tab "${tabName}" would be added (Demo: Full tab creation coming soon)`);
+        }
+    }
+    
+    // Utility functions
+    function updateDashboard() {
+        console.log('Updating dashboard for time range:', document.getElementById('time-range').value);
+    }
+    
+    function refreshDashboard() {
+        showNotification('Refreshing dashboard data from ONI and Mimir...');
+    }
+    
+    function showNotification(message, type = 'success') {
+        const notification = document.createElement('div');
+        notification.className = `fixed top-20 right-6 ${type === 'success' ? 'bg-green-500' : 'bg-yellow-500'} text-white px-4 py-3 rounded-lg shadow-lg z-50 flex items-center space-x-2`;
+        notification.innerHTML = `<svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg><span>${message}</span>`;
+        document.body.appendChild(notification);
+        setTimeout(() => notification.remove(), 3000);
+    }
+    
+    // Initialize
+    document.addEventListener('DOMContentLoaded', function() {
+        loadDashboardConfig();
+    });
+    
+    // Close modals on escape
+    document.addEventListener('keydown', function(e) {
+        if (e.key === 'Escape') {
+            closeConfigModal();
+            closeWidgetLibrary();
+        }
+    });
+</script>
+{% endblock %}

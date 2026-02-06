@@ -1,0 +1,440 @@
+{% extends "base.html" %}
+
+{% block title %}Diagnostic Data Collection Lists - ODIS{% endblock %}
+
+{% block content %}
+<div class="space-y-6">
+    <!-- Header -->
+    <div class="flex items-center justify-between">
+        <div>
+            <h1 class="text-2xl font-bold text-gray-800">Diagnostic Data Collection Lists</h1>
+            <p class="text-gray-500">Define what diagnostic data to collect from devices (CLI, gNMI, scripts, telemetry)</p>
+        </div>
+        <div class="flex space-x-3">
+            <button onclick="exportAllYaml()" class="inline-flex items-center px-4 py-2 bg-gray-100 text-gray-700 rounded-lg hover:bg-gray-200 transition-colors">
+                <svg class="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/>
+                </svg>
+                Export All (YAML)
+            </button>
+            <a href="/diagnostic-collections/new" class="inline-flex items-center px-4 py-2 bg-cisco-blue text-white rounded-lg hover:bg-cisco-dark transition-colors">
+                <svg class="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/>
+                </svg>
+                Add Collection
+            </a>
+        </div>
+    </div>
+    
+    <!-- Filters -->
+    <div class="bg-white rounded-xl shadow-sm p-4 border border-gray-100">
+        <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
+            <div>
+                <label class="block text-sm font-medium text-gray-700 mb-1">Search</label>
+                <input type="text" id="search" placeholder="Search collections..." class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-cisco-blue focus:border-transparent">
+            </div>
+            <div>
+                <label class="block text-sm font-medium text-gray-700 mb-1">Category</label>
+                <select id="category" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-cisco-blue focus:border-transparent">
+                    <option value="">All</option>
+                    <option value="hardware">Hardware</option>
+                    <option value="software">Software</option>
+                    <option value="routing">Routing</option>
+                    <option value="interface">Interface</option>
+                </select>
+            </div>
+            <div>
+                <label class="block text-sm font-medium text-gray-700 mb-1">Component</label>
+                <select id="component" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-cisco-blue focus:border-transparent">
+                    <option value="">All</option>
+                    <option value="OPTICS">Optics</option>
+                    <option value="CPU">CPU</option>
+                    <option value="MEMORY">Memory</option>
+                    <option value="ASIC">ASIC</option>
+                </select>
+            </div>
+            <div class="flex items-end">
+                <button onclick="loadData()" class="w-full px-4 py-2 bg-cisco-blue text-white rounded-lg hover:bg-cisco-dark transition-colors">
+                    Search
+                </button>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Collections Grid -->
+    <div id="collections-grid" class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <div class="col-span-full text-center py-8 text-gray-500">Loading...</div>
+    </div>
+    
+    <!-- Pagination -->
+    <div class="flex items-center justify-between">
+        <p class="text-sm text-gray-500" id="pagination-info">Showing 0 of 0 collections</p>
+        <div class="flex space-x-2">
+            <button id="prev-btn" onclick="prevPage()" disabled class="px-3 py-1 border border-gray-300 rounded-lg text-gray-500 disabled:opacity-50">Previous</button>
+            <button id="next-btn" onclick="nextPage()" disabled class="px-3 py-1 border border-gray-300 rounded-lg text-gray-500 disabled:opacity-50">Next</button>
+        </div>
+    </div>
+</div>
+
+<!-- Detail Modal -->
+<div id="detail-modal" class="fixed inset-0 bg-black bg-opacity-50 hidden z-50 flex items-center justify-center p-4">
+    <div class="bg-white rounded-xl shadow-xl max-w-5xl w-full max-h-[90vh] overflow-hidden">
+        <div class="px-6 py-4 border-b border-gray-200 flex items-center justify-between">
+            <h3 id="modal-title" class="text-lg font-semibold text-gray-800">Collection Details</h3>
+            <div class="flex items-center space-x-3">
+                <button id="export-single-btn" onclick="exportCurrentYaml()" class="inline-flex items-center px-3 py-1.5 text-sm bg-green-100 text-green-700 rounded-lg hover:bg-green-200 transition-colors">
+                    <svg class="w-4 h-4 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/>
+                    </svg>
+                    Export YAML
+                </button>
+                <button onclick="closeModal()" class="text-gray-400 hover:text-gray-600">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
+                    </svg>
+                </button>
+            </div>
+        </div>
+        <div id="modal-content" class="p-6 overflow-y-auto max-h-[75vh]">
+        </div>
+    </div>
+</div>
+
+{% endblock %}
+
+{% block scripts %}
+<script>
+    let currentPage = 1;
+    let totalPages = 1;
+    let totalItems = 0;
+    
+    const typeColors = {
+        'cli': 'bg-blue-100 text-blue-800',
+        'gnmi_get': 'bg-green-100 text-green-800',
+        'gnmi_subscribe': 'bg-purple-100 text-purple-800',
+        'script': 'bg-orange-100 text-orange-800',
+        'config': 'bg-gray-100 text-gray-800'
+    };
+    
+    const priorityColors = {
+        'required': 'bg-red-100 text-red-800',
+        'recommended': 'bg-yellow-100 text-yellow-800',
+        'optional': 'bg-gray-100 text-gray-800'
+    };
+    
+    async function loadData() {
+        const search = document.getElementById('search').value;
+        const category = document.getElementById('category').value;
+        const component = document.getElementById('component').value;
+        
+        let url = `/api/v1/diagnostic-collections/?page=${currentPage}&page_size=10`;
+        if (search) url += `&search=${encodeURIComponent(search)}`;
+        if (category) url += `&category=${category}`;
+        if (component) url += `&component=${component}`;
+        
+        try {
+            const res = await fetch(url);
+            const data = await res.json();
+            
+            totalItems = data.total;
+            totalPages = Math.ceil(data.total / data.page_size);
+            
+            const grid = document.getElementById('collections-grid');
+            
+            // Auto-open detail if exactly one result and came from search param
+            const urlParams = new URLSearchParams(window.location.search);
+            if (urlParams.get('search') && data.items.length === 1) {
+                viewDetails(data.items[0].id);
+            }
+            
+            if (data.items.length === 0) {
+                grid.innerHTML = `
+                    <div class="col-span-full text-center py-8 text-gray-500">
+                        No diagnostic collections found. Collections will appear here once created.
+                    </div>
+                `;
+            } else {
+                grid.innerHTML = data.items.map(item => {
+                    const cliCount = (item.collections || []).filter(c => c.type === 'cli').length;
+                    const gnmiCount = (item.collections || []).filter(c => c.type && c.type.startsWith('gnmi')).length;
+                    const scriptCount = (item.collections || []).filter(c => c.type === 'script').length;
+                    
+                    return `
+                    <div class="bg-white rounded-xl shadow-sm border border-gray-100 p-6 hover:shadow-md transition-shadow cursor-pointer" onclick="viewDetails(${item.id})">
+                        <div class="flex items-start justify-between mb-4">
+                            <div>
+                                <h3 class="text-lg font-semibold text-gray-900">${item.name}</h3>
+                                <p class="text-sm text-gray-500 font-mono">${item.collection_id}</p>
+                            </div>
+                            <span class="px-2 py-1 text-xs font-medium rounded-full bg-indigo-100 text-indigo-800">${item.component}</span>
+                        </div>
+                        <p class="text-gray-600 text-sm mb-4 line-clamp-2">${item.description.split('\n')[0]}</p>
+                        <div class="flex flex-wrap gap-2 mb-4">
+                            ${cliCount > 0 ? `<span class="px-2 py-1 text-xs font-medium rounded-full bg-blue-100 text-blue-800">${cliCount} CLI</span>` : ''}
+                            ${gnmiCount > 0 ? `<span class="px-2 py-1 text-xs font-medium rounded-full bg-green-100 text-green-800">${gnmiCount} gNMI</span>` : ''}
+                            ${scriptCount > 0 ? `<span class="px-2 py-1 text-xs font-medium rounded-full bg-orange-100 text-orange-800">${scriptCount} Script</span>` : ''}
+                            <span class="px-2 py-1 text-xs font-medium rounded-full bg-gray-100 text-gray-800">${item.category}</span>
+                        </div>
+                        <div class="flex items-center justify-between text-sm">
+                            <span class="text-gray-500">${(item.product_ids || []).slice(0, 2).join(', ')}${item.product_ids?.length > 2 ? '...' : ''}</span>
+                            <span class="text-gray-400">v${item.version}</span>
+                        </div>
+                    </div>
+                `;
+                }).join('');
+            }
+            
+            document.getElementById('pagination-info').textContent = 
+                totalItems > 0 ? `Showing ${((currentPage - 1) * 10) + 1}-${Math.min(currentPage * 10, totalItems)} of ${totalItems} collections` : 'No collections';
+            
+            document.getElementById('prev-btn').disabled = currentPage <= 1;
+            document.getElementById('next-btn').disabled = currentPage >= totalPages;
+            
+        } catch (e) {
+            console.error('Error loading data:', e);
+        }
+    }
+    
+    function prevPage() { if (currentPage > 1) { currentPage--; loadData(); } }
+    function nextPage() { if (currentPage < totalPages) { currentPage++; loadData(); } }
+    
+    async function viewDetails(id) {
+        try {
+            const res = await fetch(`/api/v1/diagnostic-collections/${id}`);
+            const item = await res.json();
+            
+            // Store for export
+            currentItem = item;
+            
+            document.getElementById('modal-title').textContent = item.name;
+            
+            const collectionsHtml = (item.collections || []).map((c, idx) => {
+                const config = c.cli || c.gnmi || {};
+                return `
+                <div class="bg-gray-50 rounded-lg p-4 border border-gray-200">
+                    <div class="flex items-center justify-between mb-2">
+                        <div class="flex items-center gap-2">
+                            <span class="font-medium text-gray-900">${c.name}</span>
+                            <span class="px-2 py-0.5 text-xs font-medium rounded-full ${typeColors[c.type] || 'bg-gray-100 text-gray-800'}">${c.type}</span>
+                            <span class="px-2 py-0.5 text-xs font-medium rounded-full ${priorityColors[c.priority] || 'bg-gray-100 text-gray-800'}">${c.priority}</span>
+                        </div>
+                    </div>
+                    ${c.cli ? `
+                        <div class="mt-2">
+                            <p class="text-xs text-gray-500 mb-1">Command:</p>
+                            <code class="block bg-gray-900 text-green-400 p-2 rounded text-sm font-mono">${c.cli.command}</code>
+                            ${c.cli.parser_ref ? `<p class="text-xs text-gray-500 mt-1">Parser: <span class="font-mono text-indigo-600">${c.cli.parser_ref}</span></p>` : ''}
+                        </div>
+                    ` : ''}
+                    ${c.gnmi ? `
+                        <div class="mt-2">
+                            <p class="text-xs text-gray-500 mb-1">gNMI Path:</p>
+                            <code class="block bg-gray-900 text-green-400 p-2 rounded text-sm font-mono">${c.gnmi.path}</code>
+                            <p class="text-xs text-gray-500 mt-1">Origin: ${c.gnmi.origin || 'openconfig'} | Encoding: ${c.gnmi.encoding || 'json'}</p>
+                        </div>
+                    ` : ''}
+                    ${c.script ? `
+                        <div class="mt-2">
+                            <p class="text-xs text-gray-500 mb-1">Script (${c.script.language || 'python'}):</p>
+                            <pre class="block bg-gray-900 text-green-400 p-2 rounded text-xs font-mono max-h-48 overflow-auto">${(c.script.source || '').substring(0, 500)}${(c.script.source || '').length > 500 ? '\\n... (truncated)' : ''}</pre>
+                            <p class="text-xs text-gray-500 mt-1">Interpreter: ${c.script.interpreter || '/usr/bin/python3'} | Timeout: ${c.script.timeout || 60}s</p>
+                        </div>
+                    ` : ''}
+                    ${c.config ? `
+                        <div class="mt-2">
+                            <p class="text-xs text-gray-500 mb-1">Configuration:</p>
+                            <pre class="block bg-gray-900 text-yellow-400 p-2 rounded text-xs font-mono max-h-48 overflow-auto">${JSON.stringify(c.config, null, 2)}</pre>
+                        </div>
+                    ` : ''}
+                    <p class="text-xs text-gray-500 mt-2">Output: ${c.output?.format || 'text'} → ${c.output?.store_as || 'default'}</p>
+                </div>
+                `;
+            }).join('');
+            
+            document.getElementById('modal-content').innerHTML = `
+                <div class="space-y-6">
+                    <div class="grid grid-cols-2 gap-4">
+                        <div>
+                            <h4 class="text-sm font-medium text-gray-500">Collection ID</h4>
+                            <p class="mt-1 font-mono text-gray-900">${item.collection_id}</p>
+                        </div>
+                        <div>
+                            <h4 class="text-sm font-medium text-gray-500">Version</h4>
+                            <p class="mt-1 text-gray-900">${item.version}</p>
+                        </div>
+                        <div>
+                            <h4 class="text-sm font-medium text-gray-500">Category</h4>
+                            <p class="mt-1 text-gray-900 capitalize">${item.category}</p>
+                        </div>
+                        <div>
+                            <h4 class="text-sm font-medium text-gray-500">Component</h4>
+                            <p class="mt-1 text-gray-900">${item.component}</p>
+                        </div>
+                    </div>
+                    
+                    <div>
+                        <h4 class="text-sm font-medium text-gray-500">Description</h4>
+                        <p class="mt-1 text-gray-700 whitespace-pre-line">${item.description}</p>
+                    </div>
+                    
+                    <div>
+                        <h4 class="text-sm font-medium text-gray-500 mb-2">Target Platforms</h4>
+                        <div class="flex flex-wrap gap-2">
+                            ${(item.product_ids || []).map(p => `<span class="px-2 py-1 text-xs font-medium rounded-full bg-gray-100 text-gray-800">${p}</span>`).join('')}
+                        </div>
+                        <p class="text-sm text-gray-500 mt-2">OS: ${(item.os_types || []).join(', ')} ${item.os_versions || ''}</p>
+                    </div>
+                    
+                    <div>
+                        <h4 class="text-sm font-medium text-gray-500 mb-3">Collections (${(item.collections || []).length})</h4>
+                        <div class="space-y-3">
+                            ${collectionsHtml || '<p class="text-gray-500">No collections defined</p>'}
+                        </div>
+                    </div>
+                    
+                    <div class="flex flex-wrap gap-2">
+                        ${(item.tags || []).map(t => `<span class="px-2 py-1 text-xs font-medium rounded-full bg-indigo-100 text-indigo-800">#${t}</span>`).join('')}
+                    </div>
+                </div>
+            `;
+            
+            document.getElementById('detail-modal').classList.remove('hidden');
+        } catch (e) {
+            console.error('Error loading details:', e);
+        }
+    }
+    
+    function closeModal() {
+        document.getElementById('detail-modal').classList.add('hidden');
+    }
+    
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeModal(); });
+    document.getElementById('detail-modal').addEventListener('click', (e) => { if (e.target === e.currentTarget) closeModal(); });
+    
+    // Check for search query param from URL (e.g., linked from playbooks)
+    const urlParams = new URLSearchParams(window.location.search);
+    const searchParam = urlParams.get('search');
+    if (searchParam) {
+        document.getElementById('search').value = searchParam;
+    }
+    
+    loadData();
+    document.getElementById('search').addEventListener('keyup', (e) => { if (e.key === 'Enter') { currentPage = 1; loadData(); } });
+    
+    // Current item for export
+    let currentItem = null;
+    
+    // Convert object to YAML format
+    function toYaml(obj, indent = 0) {
+        const spaces = '  '.repeat(indent);
+        let yaml = '';
+        
+        for (const [key, value] of Object.entries(obj)) {
+            if (value === null || value === undefined) continue;
+            
+            if (Array.isArray(value)) {
+                if (value.length === 0) {
+                    yaml += `${spaces}${key}: []\n`;
+                } else if (typeof value[0] === 'object') {
+                    yaml += `${spaces}${key}:\n`;
+                    value.forEach(item => {
+                        yaml += `${spaces}  - ${toYaml(item, indent + 2).trim().replace(/\n/g, '\n' + spaces + '    ')}\n`;
+                    });
+                } else {
+                    yaml += `${spaces}${key}:\n`;
+                    value.forEach(item => {
+                        yaml += `${spaces}  - "${item}"\n`;
+                    });
+                }
+            } else if (typeof value === 'object') {
+                yaml += `${spaces}${key}:\n${toYaml(value, indent + 1)}`;
+            } else if (typeof value === 'string' && value.includes('\n')) {
+                yaml += `${spaces}${key}: |\n`;
+                value.split('\n').forEach(line => {
+                    yaml += `${spaces}  ${line}\n`;
+                });
+            } else if (typeof value === 'string') {
+                yaml += `${spaces}${key}: "${value}"\n`;
+            } else {
+                yaml += `${spaces}${key}: ${value}\n`;
+            }
+        }
+        return yaml;
+    }
+    
+    // Format collection for YAML export (matches PRD schema)
+    function formatCollectionForExport(item) {
+        return {
+            name: item.collection_id,
+            id: item.id,
+            version: item.version,
+            description: item.description,
+            category: item.category,
+            component: item.component,
+            product_ids: item.product_ids || [],
+            os_types: item.os_types || [],
+            os_versions: item.os_versions || '',
+            collections: (item.collections || []).map(c => {
+                const coll = {
+                    id: c.id,
+                    name: c.name,
+                    type: c.type,
+                    priority: c.priority
+                };
+                if (c.cli) coll.cli = c.cli;
+                if (c.gnmi) coll.gnmi = c.gnmi;
+                if (c.script) coll.script = c.script;
+                if (c.config) coll.config = c.config;
+                if (c.output) coll.output = c.output;
+                return coll;
+            }),
+            tags: item.tags || [],
+            created_by: item.created_by || 'CX Health Intelligence Team',
+            created_date: item.created_date || new Date().toISOString().split('T')[0]
+        };
+    }
+    
+    // Export current item as YAML
+    function exportCurrentYaml() {
+        if (!currentItem) return;
+        const formatted = formatCollectionForExport(currentItem);
+        const yaml = toYaml(formatted);
+        downloadYaml(yaml, `${currentItem.collection_id}.yaml`);
+    }
+    
+    // Export all items as YAML
+    async function exportAllYaml() {
+        try {
+            const res = await fetch('/api/v1/diagnostic-collections/?page_size=1000');
+            const data = await res.json();
+            
+            let yaml = '# Diagnostic Data Collection Lists Export\n';
+            yaml += `# Generated: ${new Date().toISOString()}\n\n`;
+            
+            data.items.forEach((item, idx) => {
+                yaml += `# --- Collection ${idx + 1}: ${item.name} ---\n`;
+                yaml += toYaml(formatCollectionForExport(item));
+                yaml += '\n---\n\n';
+            });
+            
+            downloadYaml(yaml, 'diagnostic_collections_export.yaml');
+        } catch (e) {
+            console.error('Export failed:', e);
+            alert('Failed to export collections');
+        }
+    }
+    
+    // Download helper
+    function downloadYaml(content, filename) {
+        const blob = new Blob([content], { type: 'text/yaml' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+    }
+</script>
+{% endblock %}

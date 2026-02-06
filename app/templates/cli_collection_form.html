@@ -1,0 +1,261 @@
+{% extends "base.html" %}
+
+{% block title %}{% if mode == 'edit' %}Edit{% else %}New{% endif %} CLI Collection - ODIS{% endblock %}
+
+{% block content %}
+<div class="max-w-4xl mx-auto space-y-6">
+    <!-- Header -->
+    <div class="flex items-center space-x-4">
+        <a href="/cli-collections" class="text-gray-500 hover:text-gray-700">
+            <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18"/>
+            </svg>
+        </a>
+        <div>
+            <h1 class="text-2xl font-bold text-gray-800">{% if mode == 'edit' %}Edit{% else %}New{% endif %} CLI Collection</h1>
+            <p class="text-gray-500">Define CLI commands for operational data collection</p>
+        </div>
+    </div>
+    
+    <!-- Form -->
+    <form id="collection-form" class="space-y-6">
+        <!-- Basic Info -->
+        <div class="bg-white rounded-xl shadow-sm p-6 border border-gray-100 space-y-4">
+            <h2 class="text-lg font-semibold text-gray-800">Basic Information</h2>
+            
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Collection Name *</label>
+                    <input type="text" id="name" name="name" required placeholder="e.g., XR_Health_Collection" 
+                        class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-cisco-blue focus:border-transparent">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Platform *</label>
+                    <select id="platform" name="platform" required class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-cisco-blue focus:border-transparent">
+                        <option value="IOS-XR">IOS-XR</option>
+                        <option value="NX-OS">NX-OS</option>
+                        <option value="IOS-XE">IOS-XE</option>
+                        <option value="IOS">IOS</option>
+                        <option value="ASA">ASA</option>
+                        <option value="JUNOS">JUNOS</option>
+                        <option value="ARISTA-EOS">Arista EOS</option>
+                        <option value="GENERIC">Generic</option>
+                    </select>
+                </div>
+            </div>
+            
+            <div>
+                <label class="block text-sm font-medium text-gray-700 mb-1">Description *</label>
+                <textarea id="description" name="description" required rows="2" placeholder="Describe what this collection gathers..."
+                    class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-cisco-blue focus:border-transparent"></textarea>
+            </div>
+            
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Category *</label>
+                    <select id="category" name="category" required class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-cisco-blue focus:border-transparent">
+                        <option value="inventory">Inventory</option>
+                        <option value="health">Health</option>
+                        <option value="config">Configuration</option>
+                        <option value="troubleshooting">Troubleshooting</option>
+                        <option value="compliance">Compliance</option>
+                        <option value="performance">Performance</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Collection Interval (seconds)</label>
+                    <input type="number" id="collection_interval" name="collection_interval" min="60" placeholder="Leave empty for on-demand only" 
+                        class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-cisco-blue focus:border-transparent">
+                </div>
+            </div>
+        </div>
+        
+        <!-- Commands -->
+        <div class="bg-white rounded-xl shadow-sm p-6 border border-gray-100 space-y-4">
+            <div class="flex items-center justify-between">
+                <h2 class="text-lg font-semibold text-gray-800">CLI Commands</h2>
+                <button type="button" onclick="addCommand()" class="text-sm text-cisco-blue hover:text-cisco-dark">+ Add Command</button>
+            </div>
+            
+            <div id="commands-container" class="space-y-3">
+                <!-- Commands will be added here -->
+            </div>
+        </div>
+        
+        <!-- Targeting -->
+        <div class="bg-white rounded-xl shadow-sm p-6 border border-gray-100 space-y-4">
+            <h2 class="text-lg font-semibold text-gray-800">Version Targeting</h2>
+            
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Minimum Software Version</label>
+                    <input type="text" id="min_software_version" name="min_software_version" placeholder="e.g., 7.5.1" 
+                        class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-cisco-blue focus:border-transparent">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Maximum Software Version</label>
+                    <input type="text" id="max_software_version" name="max_software_version" placeholder="e.g., 7.11.x" 
+                        class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-cisco-blue focus:border-transparent">
+                </div>
+            </div>
+            
+            <div>
+                <label class="block text-sm font-medium text-gray-700 mb-1">Product IDs (comma separated)</label>
+                <input type="text" id="product_ids" name="product_ids" placeholder="e.g., 8808-SYS, 8818-SYS" 
+                    class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-cisco-blue focus:border-transparent">
+            </div>
+            
+            <div>
+                <label class="block text-sm font-medium text-gray-700 mb-1">Tags (comma separated)</label>
+                <input type="text" id="tags" name="tags" placeholder="e.g., baseline, health-check" 
+                    class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-cisco-blue focus:border-transparent">
+            </div>
+        </div>
+        
+        <!-- Actions -->
+        <div class="flex items-center justify-end space-x-4">
+            <a href="/cli-collections" class="px-4 py-2 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50 transition-colors">Cancel</a>
+            <button type="submit" class="px-4 py-2 bg-cisco-blue text-white rounded-lg hover:bg-cisco-dark transition-colors">Save Collection</button>
+        </div>
+    </form>
+</div>
+
+{% endblock %}
+
+{% block scripts %}
+<script>
+    let commandCount = 0;
+    const mode = "{{ mode }}";
+    const collectionId = {{ collection_id if collection_id else 'null' }};
+    
+    function addCommand(data = {}) {
+        commandCount++;
+        const container = document.getElementById('commands-container');
+        const html = `
+            <div id="cmd-${commandCount}" class="bg-gray-50 rounded-lg p-4 space-y-3">
+                <div class="flex items-center justify-between">
+                    <span class="font-medium text-gray-700">Command ${commandCount}</span>
+                    <button type="button" onclick="removeCommand(${commandCount})" class="text-red-500 hover:text-red-700 text-sm">Remove</button>
+                </div>
+                <div>
+                    <label class="block text-sm text-gray-600 mb-1">Command *</label>
+                    <input type="text" name="cmd_command_${commandCount}" value="${data.command || ''}" required placeholder="e.g., show processes cpu" 
+                        class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm font-mono">
+                </div>
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+                    <div>
+                        <label class="block text-sm text-gray-600 mb-1">Description</label>
+                        <input type="text" name="cmd_description_${commandCount}" value="${data.description || ''}" placeholder="What does this show?" 
+                            class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm">
+                    </div>
+                    <div>
+                        <label class="block text-sm text-gray-600 mb-1">Timeout (seconds)</label>
+                        <input type="number" name="cmd_timeout_${commandCount}" value="${data.timeout || 30}" min="5" 
+                            class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm">
+                    </div>
+                    <div class="flex items-end">
+                        <label class="flex items-center space-x-2">
+                            <input type="checkbox" name="cmd_privileged_${commandCount}" ${data.privileged ? 'checked' : ''} class="rounded text-cisco-blue">
+                            <span class="text-sm text-gray-600">Requires privileged mode</span>
+                        </label>
+                    </div>
+                </div>
+            </div>
+        `;
+        container.insertAdjacentHTML('beforeend', html);
+    }
+    
+    function removeCommand(id) {
+        document.getElementById(`cmd-${id}`).remove();
+    }
+    
+    function getFormData() {
+        const commands = [];
+        document.querySelectorAll('[id^="cmd-"]').forEach((el) => {
+            const id = el.id.replace('cmd-', '');
+            const command = el.querySelector(`[name="cmd_command_${id}"]`)?.value;
+            const description = el.querySelector(`[name="cmd_description_${id}"]`)?.value;
+            const timeout = parseInt(el.querySelector(`[name="cmd_timeout_${id}"]`)?.value) || 30;
+            const privileged = el.querySelector(`[name="cmd_privileged_${id}"]`)?.checked || false;
+            
+            if (command) {
+                commands.push({ command, description, timeout, privileged });
+            }
+        });
+        
+        return {
+            name: document.getElementById('name').value,
+            description: document.getElementById('description').value,
+            category: document.getElementById('category').value,
+            platform: document.getElementById('platform').value,
+            commands: commands,
+            parsers: [],
+            collection_interval: parseInt(document.getElementById('collection_interval').value) || null,
+            product_ids: document.getElementById('product_ids').value.split(',').map(s => s.trim()).filter(s => s),
+            min_software_version: document.getElementById('min_software_version').value || null,
+            max_software_version: document.getElementById('max_software_version').value || null,
+            tags: document.getElementById('tags').value.split(',').map(s => s.trim()).filter(s => s)
+        };
+    }
+    
+    async function saveCollection() {
+        const data = getFormData();
+        
+        try {
+            let url = '/api/v1/cli-collections/';
+            let method = 'POST';
+            
+            if (mode === 'edit' && collectionId) {
+                url = `/api/v1/cli-collections/${collectionId}`;
+                method = 'PUT';
+            }
+            
+            const res = await fetch(url, {
+                method: method,
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(data)
+            });
+            
+            if (!res.ok) {
+                const error = await res.json();
+                throw new Error(error.detail || 'Failed to save collection');
+            }
+            
+            window.location.href = '/cli-collections';
+        } catch (e) {
+            alert('Error: ' + e.message);
+        }
+    }
+    
+    document.getElementById('collection-form').addEventListener('submit', function(e) {
+        e.preventDefault();
+        saveCollection();
+    });
+    
+    // Initialize
+    if (mode === 'edit' && collectionId) {
+        fetch(`/api/v1/cli-collections/${collectionId}`)
+            .then(res => res.json())
+            .then(data => {
+                document.getElementById('name').value = data.name;
+                document.getElementById('description').value = data.description;
+                document.getElementById('category').value = data.category;
+                document.getElementById('platform').value = data.platform;
+                document.getElementById('collection_interval').value = data.collection_interval || '';
+                document.getElementById('product_ids').value = (data.product_ids || []).join(', ');
+                document.getElementById('min_software_version').value = data.min_software_version || '';
+                document.getElementById('max_software_version').value = data.max_software_version || '';
+                document.getElementById('tags').value = (data.tags || []).join(', ');
+                
+                if (data.commands && data.commands.length > 0) {
+                    data.commands.forEach(cmd => addCommand(cmd));
+                } else {
+                    addCommand();
+                }
+            })
+            .catch(e => console.error('Error loading collection:', e));
+    } else {
+        addCommand();
+    }
+</script>
+{% endblock %}

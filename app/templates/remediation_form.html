@@ -1,0 +1,263 @@
+{% extends "base.html" %}
+
+{% block title %}{% if mode == 'edit' %}Edit{% else %}New{% endif %} Remediation Guide - ODIS{% endblock %}
+
+{% block content %}
+<div class="max-w-4xl mx-auto space-y-6">
+    <!-- Header -->
+    <div class="flex items-center justify-between">
+        <div class="flex items-center space-x-4">
+            <a href="/remediation" class="text-gray-500 hover:text-gray-700">
+                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18"/>
+                </svg>
+            </a>
+            <div>
+                <h1 class="text-2xl font-bold text-gray-800">{% if mode == 'edit' %}Edit{% else %}New{% endif %} Remediation Guide</h1>
+                <p class="text-gray-500">Define step-by-step troubleshooting instructions</p>
+            </div>
+        </div>
+        {% if mode != 'edit' %}
+        <button type="button" onclick="toggleAICopilot()" 
+            class="flex items-center space-x-2 px-4 py-2 bg-gradient-to-r from-purple-600 to-cisco-blue text-white rounded-lg hover:opacity-90 transition-opacity shadow-md">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.548.547A3.374 3.374 0 0014 18.469V19a2 2 0 11-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z"/>
+            </svg>
+            <span>AI Generate</span>
+        </button>
+        {% endif %}
+    </div>
+    
+    <!-- Form -->
+    <form id="guide-form" class="space-y-6">
+        <!-- Basic Info -->
+        <div class="bg-white rounded-xl shadow-sm p-6 border border-gray-100 space-y-4">
+            <h2 class="text-lg font-semibold text-gray-800">Basic Information</h2>
+            
+            <div>
+                <label class="block text-sm font-medium text-gray-700 mb-1">Associated Fault Signature *</label>
+                <select id="signature_id" name="signature_id" required class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-cisco-blue focus:border-transparent">
+                    <option value="">Select a signature...</option>
+                </select>
+            </div>
+            
+            <div>
+                <label class="block text-sm font-medium text-gray-700 mb-1">Overview *</label>
+                <textarea id="overview" name="overview" required rows="3" placeholder="Describe the remediation process overview..."
+                    class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-cisco-blue focus:border-transparent"></textarea>
+            </div>
+        </div>
+        
+        <!-- Remediation Steps -->
+        <div class="bg-white rounded-xl shadow-sm p-6 border border-gray-100 space-y-4">
+            <div class="flex items-center justify-between">
+                <h2 class="text-lg font-semibold text-gray-800">Remediation Steps</h2>
+                <button type="button" onclick="addStep()" class="text-sm text-cisco-blue hover:text-cisco-dark">+ Add Step</button>
+            </div>
+            
+            <div id="steps-container" class="space-y-4">
+                <!-- Steps will be added here -->
+            </div>
+        </div>
+        
+        <!-- Actions -->
+        <div class="flex items-center justify-end space-x-4">
+            <a href="/remediation" class="px-4 py-2 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50 transition-colors">Cancel</a>
+            <button type="submit" class="px-4 py-2 bg-cisco-blue text-white rounded-lg hover:bg-cisco-dark transition-colors">Save Guide</button>
+        </div>
+    </form>
+</div>
+
+{% endblock %}
+
+{% block scripts %}
+<script>
+    let stepCount = 0;
+    const mode = "{{ mode }}";
+    const guideId = {{ guide_id if guide_id else 'null' }};
+    
+    async function loadSignatures() {
+        try {
+            const res = await fetch('/api/v1/signatures/?page_size=100');
+            const data = await res.json();
+            const select = document.getElementById('signature_id');
+            
+            data.items.forEach(sig => {
+                const option = document.createElement('option');
+                option.value = sig.id;
+                option.textContent = `${sig.name} (${sig.severity})`;
+                select.appendChild(option);
+            });
+        } catch (e) {
+            console.error('Error loading signatures:', e);
+        }
+    }
+    
+    function addStep(data = {}) {
+        stepCount++;
+        const container = document.getElementById('steps-container');
+        const html = `
+            <div id="step-${stepCount}" class="bg-gray-50 rounded-lg p-4 space-y-3">
+                <div class="flex items-center justify-between">
+                    <span class="font-medium text-gray-700">Step ${stepCount}</span>
+                    <button type="button" onclick="removeStep(${stepCount})" class="text-red-500 hover:text-red-700 text-sm">Remove</button>
+                </div>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-sm text-gray-600 mb-1">Step Name *</label>
+                        <input type="text" name="step_name_${stepCount}" value="${data.name || ''}" required placeholder="e.g., Verify fan tray status" 
+                            class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm">
+                    </div>
+                    <div>
+                        <label class="block text-sm text-gray-600 mb-1">Action *</label>
+                        <input type="text" name="step_action_${stepCount}" value="${data.action || ''}" required placeholder="e.g., Check, Replace, Restart" 
+                            class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm">
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-sm text-gray-600 mb-1">Description *</label>
+                    <textarea name="step_description_${stepCount}" required rows="2" placeholder="Detailed description of what to do..."
+                        class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm">${data.description || ''}</textarea>
+                </div>
+                <div>
+                    <label class="block text-sm text-gray-600 mb-1">Expected Outcome *</label>
+                    <input type="text" name="step_outcome_${stepCount}" value="${data.expected_outcome || ''}" required placeholder="What should happen after this step?" 
+                        class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm">
+                </div>
+                <div>
+                    <label class="block text-sm text-gray-600 mb-1">CLI Commands (one per line)</label>
+                    <textarea name="step_commands_${stepCount}" rows="2" placeholder="show platform fan\nshow environment all"
+                        class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm font-mono">${(data.cli_commands || []).join('\n')}</textarea>
+                </div>
+                <div>
+                    <label class="block text-sm text-gray-600 mb-1">Escalation Type</label>
+                    <select name="step_escalation_${stepCount}" class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm">
+                        <option value="">None</option>
+                        <option value="HTTS" ${data.escalation_type === 'HTTS' ? 'selected' : ''}>HTTS Case</option>
+                        <option value="RMA" ${data.escalation_type === 'RMA' ? 'selected' : ''}>RMA Request</option>
+                        <option value="SME" ${data.escalation_type === 'SME' ? 'selected' : ''}>SME Escalation</option>
+                    </select>
+                </div>
+            </div>
+        `;
+        container.insertAdjacentHTML('beforeend', html);
+    }
+    
+    function removeStep(id) {
+        document.getElementById(`step-${id}`).remove();
+        // Renumber remaining steps
+        const steps = document.querySelectorAll('[id^="step-"]');
+        steps.forEach((el, idx) => {
+            el.querySelector('.font-medium').textContent = `Step ${idx + 1}`;
+        });
+    }
+    
+    function getFormData() {
+        const steps = [];
+        let stepNum = 0;
+        document.querySelectorAll('[id^="step-"]').forEach((el) => {
+            stepNum++;
+            const id = el.id.replace('step-', '');
+            const name = el.querySelector(`[name="step_name_${id}"]`)?.value;
+            const action = el.querySelector(`[name="step_action_${id}"]`)?.value;
+            const description = el.querySelector(`[name="step_description_${id}"]`)?.value;
+            const outcome = el.querySelector(`[name="step_outcome_${id}"]`)?.value;
+            const commands = el.querySelector(`[name="step_commands_${id}"]`)?.value
+                .split('\n').map(s => s.trim()).filter(s => s);
+            const escalation = el.querySelector(`[name="step_escalation_${id}"]`)?.value;
+            
+            if (name && description) {
+                steps.push({
+                    step: stepNum,
+                    name: name,
+                    action: action,
+                    description: description,
+                    expected_outcome: outcome,
+                    cli_commands: commands,
+                    escalation_type: escalation || null
+                });
+            }
+        });
+        
+        return {
+            signature_id: parseInt(document.getElementById('signature_id').value),
+            overview: document.getElementById('overview').value,
+            steps: steps
+        };
+    }
+    
+    async function saveGuide() {
+        const data = getFormData();
+        
+        try {
+            let url = '/api/v1/remediation/';
+            let method = 'POST';
+            
+            if (mode === 'edit' && guideId) {
+                url = `/api/v1/remediation/${guideId}`;
+                method = 'PUT';
+            }
+            
+            const res = await fetch(url, {
+                method: method,
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(data)
+            });
+            
+            if (!res.ok) {
+                const error = await res.json();
+                throw new Error(error.detail || 'Failed to save guide');
+            }
+            
+            window.location.href = '/remediation';
+        } catch (e) {
+            alert('Error: ' + e.message);
+        }
+    }
+    
+    document.getElementById('guide-form').addEventListener('submit', function(e) {
+        e.preventDefault();
+        saveGuide();
+    });
+    
+    // Initialize
+    loadSignatures().then(() => {
+        // Check for imported IC from Global Library
+        const importedIC = sessionStorage.getItem('importedIC');
+        if (importedIC && mode !== 'edit') {
+            try {
+                const data = JSON.parse(importedIC);
+                if (data.description) document.getElementById('overview').value = data.description;
+                sessionStorage.removeItem('importedIC');
+                
+                // Show notification
+                const notification = document.createElement('div');
+                notification.className = 'fixed top-20 right-6 bg-green-500 text-white px-4 py-3 rounded-lg shadow-lg z-50 flex items-center space-x-2';
+                notification.innerHTML = '<svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg><span>IC imported from Global Library!</span>';
+                document.body.appendChild(notification);
+                setTimeout(() => notification.remove(), 3000);
+            } catch (e) {
+                console.error('Error loading imported IC:', e);
+            }
+        }
+        
+        if (mode === 'edit' && guideId) {
+            fetch(`/api/v1/remediation/${guideId}`)
+                .then(res => res.json())
+                .then(data => {
+                    document.getElementById('signature_id').value = data.signature_id;
+                    document.getElementById('overview').value = data.overview;
+                    
+                    if (data.steps && data.steps.length > 0) {
+                        data.steps.forEach(step => addStep(step));
+                    } else {
+                        addStep();
+                    }
+                })
+                .catch(e => console.error('Error loading guide:', e));
+        } else {
+            addStep();
+        }
+    });
+</script>
+{% endblock %}

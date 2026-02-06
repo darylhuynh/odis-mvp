@@ -1,0 +1,239 @@
+{% extends "base.html" %}
+
+{% block title %}{{ 'Edit' if mode == 'edit' else 'New' }} Health Playbook - ODIS{% endblock %}
+
+{% block content %}
+<div class="max-w-4xl mx-auto space-y-6">
+    <!-- Header -->
+    <div class="flex items-center justify-between">
+        <div>
+            <h1 class="text-2xl font-bold text-gray-800">{{ 'Edit' if mode == 'edit' else 'New' }} Health Playbook</h1>
+            <p class="text-gray-500">Package collections, parsers, and rules into a deployable unit</p>
+        </div>
+        <a href="/health-playbooks" class="text-gray-500 hover:text-gray-700">
+            <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
+            </svg>
+        </a>
+    </div>
+    
+    <form id="playbook-form" class="space-y-6">
+        <!-- Basic Info -->
+        <div class="bg-white rounded-xl shadow-sm p-6 border border-gray-100">
+            <h2 class="text-lg font-semibold text-gray-800 mb-4">Basic Information</h2>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Playbook ID *</label>
+                    <input type="text" id="playbook_id" required placeholder="e.g., PB-OPTICS-001" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-cisco-blue focus:border-transparent">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Name *</label>
+                    <input type="text" id="name" required placeholder="e.g., Optics Health Monitoring" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-cisco-blue focus:border-transparent">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Version</label>
+                    <input type="text" id="version" value="1.0.0" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-cisco-blue focus:border-transparent">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Category *</label>
+                    <select id="category" required class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-cisco-blue focus:border-transparent">
+                        <option value="hardware">Hardware</option>
+                        <option value="software">Software</option>
+                        <option value="routing">Routing</option>
+                        <option value="interface">Interface</option>
+                        <option value="security">Security</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Component *</label>
+                    <input type="text" id="component" required placeholder="e.g., OPTICS, ASIC, CPU" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-cisco-blue focus:border-transparent">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">OS Types</label>
+                    <input type="text" id="os_types" placeholder="IOS-XR, NX-OS, SONiC (comma-separated)" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-cisco-blue focus:border-transparent">
+                </div>
+            </div>
+            <div class="mt-4">
+                <label class="block text-sm font-medium text-gray-700 mb-1">Description *</label>
+                <textarea id="description" required rows="3" placeholder="Describe what this playbook does, what it monitors, and when to use it..." class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-cisco-blue focus:border-transparent"></textarea>
+            </div>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mt-4">
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Product IDs</label>
+                    <input type="text" id="product_ids" placeholder="8808-SYS, 8201-SYS (comma-separated)" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-cisco-blue focus:border-transparent">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">OS Version Requirement</label>
+                    <input type="text" id="os_versions" placeholder="e.g., >=7.5.0" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-cisco-blue focus:border-transparent">
+                </div>
+            </div>
+        </div>
+        
+        <!-- Component References -->
+        <div class="bg-white rounded-xl shadow-sm p-6 border border-gray-100">
+            <h2 class="text-lg font-semibold text-gray-800 mb-4">Component References</h2>
+            <p class="text-sm text-gray-500 mb-4">Link the collection lists, parsers, and health rules that make up this playbook.</p>
+            
+            <div class="space-y-4">
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">
+                        <span class="inline-flex items-center">
+                            <svg class="w-4 h-4 mr-1 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10"/></svg>
+                            Diagnostic Collections
+                        </span>
+                    </label>
+                    <input type="text" id="collection_refs" placeholder="OPTICS_TRANSCEIVER_DIAGNOSTICS, S1_CLI_ASIC_HEALTH (comma-separated)" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-cisco-blue focus:border-transparent font-mono text-sm">
+                    <p class="text-xs text-gray-400 mt-1">Enter collection list names that this playbook will execute</p>
+                </div>
+                
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">
+                        <span class="inline-flex items-center">
+                            <svg class="w-4 h-4 mr-1 text-purple-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 20l4-16m4 4l4 4-4 4M6 16l-4-4 4-4"/></svg>
+                            Data Parsers
+                        </span>
+                    </label>
+                    <input type="text" id="parser_refs" placeholder="PARSE_OPTICS_CONTROLLER, PARSE_S1_HEALTH_JSON (comma-separated)" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-cisco-blue focus:border-transparent font-mono text-sm">
+                    <p class="text-xs text-gray-400 mt-1">Enter parser names to apply to collected data</p>
+                </div>
+                
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">
+                        <span class="inline-flex items-center">
+                            <svg class="w-4 h-4 mr-1 text-orange-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                            Health Check Rules
+                        </span>
+                    </label>
+                    <input type="text" id="rule_refs" placeholder="OPTICS_DOM_HEALTH_CHECK, S1_ASIC_HEALTH_CHECK (comma-separated)" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-cisco-blue focus:border-transparent font-mono text-sm">
+                    <p class="text-xs text-gray-400 mt-1">Enter health check rule names to evaluate against parsed data</p>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Execution Config -->
+        <div class="bg-white rounded-xl shadow-sm p-6 border border-gray-100">
+            <h2 class="text-lg font-semibold text-gray-800 mb-4">Execution Configuration</h2>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Schedule</label>
+                    <select id="exec_schedule" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-cisco-blue focus:border-transparent">
+                        <option value="">On-demand only</option>
+                        <option value="every_5_minutes">Every 5 minutes</option>
+                        <option value="every_15_minutes">Every 15 minutes</option>
+                        <option value="every_30_minutes">Every 30 minutes</option>
+                        <option value="hourly">Hourly</option>
+                        <option value="daily">Daily</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Timeout (seconds)</label>
+                    <input type="number" id="exec_timeout" value="300" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-cisco-blue focus:border-transparent">
+                </div>
+                <div class="md:col-span-2">
+                    <label class="flex items-center">
+                        <input type="checkbox" id="exec_parallel" class="rounded border-gray-300 text-cisco-blue focus:ring-cisco-blue">
+                        <span class="ml-2 text-sm text-gray-700">Run collections in parallel</span>
+                    </label>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Deployment Config -->
+        <div class="bg-white rounded-xl shadow-sm p-6 border border-gray-100">
+            <h2 class="text-lg font-semibold text-gray-800 mb-4">Deployment Configuration</h2>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Target Groups</label>
+                    <input type="text" id="deploy_groups" placeholder="spine-routers, leaf-switches (comma-separated)" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-cisco-blue focus:border-transparent">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Rollout Strategy</label>
+                    <select id="deploy_strategy" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-cisco-blue focus:border-transparent">
+                        <option value="immediate">Immediate</option>
+                        <option value="canary">Canary (10% first)</option>
+                        <option value="phased">Phased (25% increments)</option>
+                    </select>
+                </div>
+                <div class="md:col-span-2">
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Data Storage Location</label>
+                    <input type="text" id="deploy_storage" placeholder="e.g., azure_blob://customer-storage/odis-data/" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-cisco-blue focus:border-transparent font-mono text-sm">
+                </div>
+            </div>
+        </div>
+        
+        <!-- Tags -->
+        <div class="bg-white rounded-xl shadow-sm p-6 border border-gray-100">
+            <h2 class="text-lg font-semibold text-gray-800 mb-4">Tags & Metadata</h2>
+            <div>
+                <label class="block text-sm font-medium text-gray-700 mb-1">Tags</label>
+                <input type="text" id="tags" placeholder="optics, health, monitoring (comma-separated)" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-cisco-blue focus:border-transparent">
+            </div>
+        </div>
+        
+        <!-- Actions -->
+        <div class="flex justify-end space-x-4">
+            <a href="/health-playbooks" class="px-6 py-2 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50">Cancel</a>
+            <button type="submit" class="px-6 py-2 bg-cisco-blue text-white rounded-lg hover:bg-cisco-dark">Save Playbook</button>
+        </div>
+    </form>
+</div>
+
+{% endblock %}
+
+{% block scripts %}
+<script>
+    document.getElementById('playbook-form').addEventListener('submit', async function(e) {
+        e.preventDefault();
+        
+        const execution = {};
+        const schedule = document.getElementById('exec_schedule').value;
+        if (schedule) execution.schedule = schedule;
+        execution.timeout_seconds = parseInt(document.getElementById('exec_timeout').value) || 300;
+        execution.parallel_execution = document.getElementById('exec_parallel').checked;
+        
+        const deployment = {};
+        const groups = document.getElementById('deploy_groups').value;
+        if (groups) deployment.target_groups = groups.split(',').map(s => s.trim()).filter(s => s);
+        deployment.rollout_strategy = document.getElementById('deploy_strategy').value || 'immediate';
+        const storage = document.getElementById('deploy_storage').value;
+        if (storage) deployment.storage = storage;
+        
+        const data = {
+            playbook_id: document.getElementById('playbook_id').value,
+            name: document.getElementById('name').value,
+            version: document.getElementById('version').value || '1.0.0',
+            description: document.getElementById('description').value,
+            category: document.getElementById('category').value,
+            component: document.getElementById('component').value,
+            product_ids: document.getElementById('product_ids').value.split(',').map(s => s.trim()).filter(s => s),
+            os_types: document.getElementById('os_types').value.split(',').map(s => s.trim()).filter(s => s),
+            os_versions: document.getElementById('os_versions').value || null,
+            collection_refs: document.getElementById('collection_refs').value.split(',').map(s => s.trim()).filter(s => s),
+            parser_refs: document.getElementById('parser_refs').value.split(',').map(s => s.trim()).filter(s => s),
+            rule_refs: document.getElementById('rule_refs').value.split(',').map(s => s.trim()).filter(s => s),
+            execution: execution,
+            deployment: deployment,
+            tags: document.getElementById('tags').value.split(',').map(s => s.trim()).filter(s => s)
+        };
+        
+        try {
+            const url = '{{ "/api/v1/health-playbooks/" + (playbook_id|string) if mode == "edit" else "/api/v1/health-playbooks/" }}';
+            const method = '{{ "PUT" if mode == "edit" else "POST" }}';
+            const res = await fetch(url, {
+                method: method,
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(data)
+            });
+            
+            if (res.ok) {
+                window.location.href = '/health-playbooks';
+            } else {
+                const err = await res.json();
+                alert('Error: ' + (err.detail || JSON.stringify(err)));
+            }
+        } catch (e) {
+            alert('Error saving: ' + e.message);
+        }
+    });
+</script>
+{% endblock %}

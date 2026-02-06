@@ -1,0 +1,768 @@
+{% extends "base.html" %}
+
+{% block title %}ODIS - Support Case Analysis{% endblock %}
+
+{% block content %}
+<div class="max-w-7xl mx-auto">
+    <!-- Header -->
+    <div class="mb-6 flex items-center justify-between">
+        <div>
+            <h1 class="text-2xl font-bold text-gray-900">Support Case Health Assessment</h1>
+            <p class="text-gray-600 mt-1">Automated analysis of diagnostic data attached to support cases</p>
+        </div>
+        <div class="flex items-center space-x-3">
+            <button onclick="refreshAnalysis()" class="px-4 py-2 bg-cisco-blue text-white rounded-lg hover:bg-blue-600 flex items-center space-x-2">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/>
+                </svg>
+                <span>Refresh Analysis</span>
+            </button>
+        </div>
+    </div>
+    
+    <!-- Stats Overview -->
+    <div class="grid grid-cols-1 md:grid-cols-4 gap-4 mb-6">
+        <div class="bg-white rounded-lg shadow-md p-4">
+            <div class="flex items-center justify-between">
+                <div>
+                    <p class="text-sm text-gray-500">Total Cases</p>
+                    <p class="text-2xl font-bold text-gray-900" id="stat-total">0</p>
+                </div>
+                <div class="w-12 h-12 bg-blue-100 rounded-full flex items-center justify-center">
+                    <svg class="w-6 h-6 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>
+                    </svg>
+                </div>
+            </div>
+        </div>
+        
+        <div class="bg-white rounded-lg shadow-md p-4">
+            <div class="flex items-center justify-between">
+                <div>
+                    <p class="text-sm text-gray-500">Issues Found</p>
+                    <p class="text-2xl font-bold text-red-600" id="stat-issues">0</p>
+                </div>
+                <div class="w-12 h-12 bg-red-100 rounded-full flex items-center justify-center">
+                    <svg class="w-6 h-6 text-red-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/>
+                    </svg>
+                </div>
+            </div>
+        </div>
+        
+        <div class="bg-white rounded-lg shadow-md p-4">
+            <div class="flex items-center justify-between">
+                <div>
+                    <p class="text-sm text-gray-500">Signatures Matched</p>
+                    <p class="text-2xl font-bold text-orange-600" id="stat-signatures">0</p>
+                </div>
+                <div class="w-12 h-12 bg-orange-100 rounded-full flex items-center justify-center">
+                    <svg class="w-6 h-6 text-orange-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4"/>
+                    </svg>
+                </div>
+            </div>
+        </div>
+        
+        <div class="bg-white rounded-lg shadow-md p-4">
+            <div class="flex items-center justify-between">
+                <div>
+                    <p class="text-sm text-gray-500">Avg Analysis Time</p>
+                    <p class="text-2xl font-bold text-green-600" id="stat-time">0s</p>
+                </div>
+                <div class="w-12 h-12 bg-green-100 rounded-full flex items-center justify-center">
+                    <svg class="w-6 h-6 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                    </svg>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Filters -->
+    <div class="bg-white rounded-lg shadow-md p-4 mb-6">
+        <div class="flex flex-wrap items-center gap-4">
+            <div class="flex-1 min-w-[200px]">
+                <input type="text" id="search-input" placeholder="Search by SR number, customer, or description..." 
+                    class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-cisco-blue"
+                    oninput="filterCases()">
+            </div>
+            <select id="status-filter" class="px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-cisco-blue" onchange="filterCases()">
+                <option value="">All Statuses</option>
+                <option value="critical">Critical Issues</option>
+                <option value="warning">Warnings</option>
+                <option value="healthy">Healthy</option>
+                <option value="pending">Pending Analysis</option>
+            </select>
+            <select id="time-filter" class="px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-cisco-blue" onchange="filterCases()">
+                <option value="7">Last 7 Days</option>
+                <option value="30" selected>Last 30 Days</option>
+                <option value="90">Last 90 Days</option>
+                <option value="all">All Time</option>
+            </select>
+        </div>
+    </div>
+    
+    <!-- Case List -->
+    <div class="bg-white rounded-lg shadow-md overflow-hidden">
+        <div class="overflow-x-auto">
+            <table class="w-full">
+                <thead class="bg-gray-50 border-b border-gray-200">
+                    <tr>
+                        <th class="px-6 py-3 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">Health Status</th>
+                        <th class="px-6 py-3 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">SR Number</th>
+                        <th class="px-6 py-3 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">Customer</th>
+                        <th class="px-6 py-3 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">Description</th>
+                        <th class="px-6 py-3 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">Findings</th>
+                        <th class="px-6 py-3 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">Created</th>
+                        <th class="px-6 py-3 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">Actions</th>
+                    </tr>
+                </thead>
+                <tbody id="case-list" class="divide-y divide-gray-200">
+                    <tr>
+                        <td colspan="7" class="px-6 py-12 text-center text-gray-500">
+                            <div class="flex flex-col items-center">
+                                <div class="animate-spin w-8 h-8 border-4 border-cisco-blue border-t-transparent rounded-full mb-3"></div>
+                                <span>Loading support cases...</span>
+                            </div>
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<!-- Case Detail Modal -->
+<div id="case-modal" class="fixed inset-0 bg-black bg-opacity-50 z-50 hidden flex items-center justify-center p-4">
+    <div class="bg-white rounded-xl shadow-2xl max-w-5xl w-full max-h-[90vh] overflow-hidden flex flex-col">
+        <!-- Modal Header -->
+        <div class="bg-gradient-to-r from-cisco-dark to-cisco-blue p-6 text-white">
+            <div class="flex items-center justify-between">
+                <div>
+                    <h2 class="text-xl font-bold" id="modal-sr-number">SR-000000000</h2>
+                    <p class="text-blue-100 mt-1" id="modal-description">Case Description</p>
+                </div>
+                <button onclick="closeModal()" class="text-white hover:text-gray-200">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
+                    </svg>
+                </button>
+            </div>
+        </div>
+        
+        <!-- Modal Content -->
+        <div class="flex-1 overflow-y-auto p-6">
+            <!-- Health Assessment Summary -->
+            <div id="modal-summary" class="mb-6 p-4 rounded-lg">
+                <!-- Summary content inserted here -->
+            </div>
+            
+            <!-- Tabs -->
+            <div class="border-b border-gray-200 mb-4">
+                <nav class="flex space-x-4">
+                    <button onclick="switchModalTab('signatures')" id="mtab-signatures" class="px-4 py-2 text-sm font-medium text-cisco-blue border-b-2 border-cisco-blue">
+                        Matched Signatures
+                    </button>
+                    <button onclick="switchModalTab('health')" id="mtab-health" class="px-4 py-2 text-sm font-medium text-gray-500 hover:text-gray-700">
+                        Health Checks
+                    </button>
+                    <button onclick="switchModalTab('remediation')" id="mtab-remediation" class="px-4 py-2 text-sm font-medium text-gray-500 hover:text-gray-700">
+                        Suggested Remediation
+                    </button>
+                    <button onclick="switchModalTab('data')" id="mtab-data" class="px-4 py-2 text-sm font-medium text-gray-500 hover:text-gray-700">
+                        Diagnostic Data
+                    </button>
+                </nav>
+            </div>
+            
+            <!-- Tab Content: Matched Signatures -->
+            <div id="mcontent-signatures" class="space-y-4">
+                <!-- Signatures inserted here -->
+            </div>
+            
+            <!-- Tab Content: Health Checks -->
+            <div id="mcontent-health" class="hidden space-y-4">
+                <!-- Health checks inserted here -->
+            </div>
+            
+            <!-- Tab Content: Suggested Remediation -->
+            <div id="mcontent-remediation" class="hidden space-y-4">
+                <!-- Remediation inserted here -->
+            </div>
+            
+            <!-- Tab Content: Diagnostic Data -->
+            <div id="mcontent-data" class="hidden">
+                <!-- Diagnostic data inserted here -->
+            </div>
+        </div>
+        
+        <!-- Modal Footer -->
+        <div class="border-t border-gray-200 p-4 bg-gray-50 flex justify-between items-center">
+            <div class="flex space-x-2">
+                <button onclick="exportCaseReport()" class="px-4 py-2 bg-gray-100 text-gray-700 rounded-lg hover:bg-gray-200 flex items-center space-x-2">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/>
+                    </svg>
+                    <span>Export Report</span>
+                </button>
+                <button onclick="addToCaseNotes()" class="px-4 py-2 bg-cisco-blue text-white rounded-lg hover:bg-blue-600 flex items-center space-x-2">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/>
+                    </svg>
+                    <span>Add to Case Notes</span>
+                </button>
+            </div>
+            <button onclick="closeModal()" class="px-4 py-2 text-gray-600 hover:text-gray-800">
+                Close
+            </button>
+        </div>
+    </div>
+</div>
+
+<script>
+    let supportCases = [];
+    let currentCase = null;
+    let faultSignatures = [];
+    let healthRules = [];
+    
+    // Sample support case data with diagnostic attachments
+    const sampleCases = [
+        {
+            id: 'SR-695847321',
+            customer: 'Acme Corp',
+            description: 'Fan tray voltage alarm on 8818 chassis - intermittent alarms',
+            severity: 'P2',
+            created: '2026-01-28T10:30:00Z',
+            platform: '8818-SYS',
+            status: 'critical',
+            attachments: [{
+                name: 'show_env_all.txt',
+                content: `RP/0/RP0/CPU0:router#show environment all location 0/FT1
+Location  VOLTAGE                                  Value    Crit   Minor   Minor   Crit
+          Sensor                                   (mV)     (Lo)   (Lo)    (Hi)    (Hi)
+-----------------------------------------------------------------------------------------
+0/FT1     P1P2V                                    1184     1080   1110    1290    1320
+          Input_Vol                                -        47000  50500   56000   57500
+
+Location  CURRENT                                  Value    
+          Sensor                                   (mA)    
+-----------------------------------------------------------------------------------------
+0/FT1     Input_Cur                                -
+
+================================================================================
+  Location     Card Type         Power     Power      Status
+                                Allocated   Used
+                                Watts       Watts
+================================================================================
+  0/FT1        8808-FAN           687       -          ON`
+            }],
+            analysis: {
+                matchedSignatures: ['FAN_TRAY_THERMAL_FAULT'],
+                healthChecks: [
+                    { rule: 'Voltage Sensor Check', status: 'FAIL', message: 'Sensor failure detected (dash value)' },
+                    { rule: 'Current Sensor Check', status: 'FAIL', message: 'Sensor failure detected (dash value)' },
+                    { rule: 'Power Status Check', status: 'WARNING', message: 'Power used shows dash value' }
+                ],
+                suggestedRemediation: 'FAN_TRAY_THERMAL_FAULT_REPAIR',
+                analysisTime: 1.2
+            }
+        },
+        {
+            id: 'SR-695999888',
+            customer: 'TechCorp Inc',
+            description: 'Low optical power on HundredGigE0/0/0/5 causing intermittent drops',
+            severity: 'P3',
+            created: '2026-01-29T14:15:00Z',
+            platform: '8808-SYS',
+            status: 'warning',
+            attachments: [{
+                name: 'show_controllers_optics.txt',
+                content: `RP/0/RP0/CPU0:router#show controllers optics 0/0/0/5
+Controller State: Up
+Transport Admin State: In Service
+Laser State: On
+
+         Alarm Status:
+         -------------
+         Detected Alarms: LOW-RX-PWR
+
+         Laser Bias Current = 35.2 mA
+         Actual TX Power = -1.48 dBm
+         RX Power = -15.80 dBm
+
+         Performance Monitoring: Enable
+
+         THRESHOLD VALUES
+         ----------------
+                             Alarm     Warning
+                             High      High       Low        Low
+         Rx Power Threshold(dBm)      5.0        2.0       -10.0      -14.0`
+            }],
+            analysis: {
+                matchedSignatures: ['OPTICS_RX_POWER_LOW'],
+                healthChecks: [
+                    { rule: 'RX Power Level', status: 'FAIL', message: 'RX power -15.80 dBm below critical threshold (-14 dBm)' },
+                    { rule: 'TX Power Level', status: 'PASS', message: 'TX power within normal range' },
+                    { rule: 'Laser Bias', status: 'PASS', message: 'Laser bias current normal' }
+                ],
+                suggestedRemediation: 'Optics Troubleshooting Guide',
+                analysisTime: 0.8
+            }
+        },
+        {
+            id: 'SR-695123456',
+            customer: 'Global Networks',
+            description: 'BGP session flapping with peer 10.1.1.1',
+            severity: 'P2',
+            created: '2026-01-30T08:45:00Z',
+            platform: 'NCS-5500',
+            status: 'critical',
+            attachments: [{
+                name: 'show_bgp_summary.txt',
+                content: `RP/0/RP0/CPU0:router#show bgp summary
+BGP router identifier 10.0.0.1, local AS number 65001
+BGP generic scan interval 60 secs
+
+Neighbor        Spk    AS MsgRcvd MsgSent   TblVer  InQ OutQ  Up/Down  St/PfxRcd
+10.1.1.1          0 65002       0       0        0    0    0 00:00:00 Idle (Admin)
+10.1.1.2          0 65002    1234    1235     100    0    0 2d05h        50
+
+RP/0/RP0/CPU0:router#show logging | include BGP
+Jan 30 08:44:23.456 : BGP-5-ADJCHANGE: neighbor 10.1.1.1 Down - Hold time expired
+Jan 30 08:43:15.123 : BGP-5-ADJCHANGE: neighbor 10.1.1.1 Up
+Jan 30 08:42:10.789 : BGP-5-ADJCHANGE: neighbor 10.1.1.1 Down - Hold time expired
+Jan 30 08:41:05.456 : BGP-5-ADJCHANGE: neighbor 10.1.1.1 Up`
+            }],
+            analysis: {
+                matchedSignatures: ['BGP_NEIGHBOR_DOWN'],
+                healthChecks: [
+                    { rule: 'BGP Session State', status: 'FAIL', message: 'Neighbor 10.1.1.1 in Idle state' },
+                    { rule: 'BGP Flap Detection', status: 'FAIL', message: 'Multiple up/down transitions detected in logs' },
+                    { rule: 'Hold Time Analysis', status: 'WARNING', message: 'Hold time expiry indicates connectivity or keepalive issues' }
+                ],
+                suggestedRemediation: 'BGP Troubleshooting Guide',
+                analysisTime: 1.5
+            }
+        },
+        {
+            id: 'SR-695777666',
+            customer: 'Enterprise Ltd',
+            description: 'Routine health check - no issues reported',
+            severity: 'P4',
+            created: '2026-01-27T16:00:00Z',
+            platform: '8808-SYS',
+            status: 'healthy',
+            attachments: [{
+                name: 'health_check.txt',
+                content: `RP/0/RP0/CPU0:router#show environment all
+All sensors reading normal values.
+
+CPU Utilization: 15%
+Memory Utilization: 45%
+Temperature: 42C (Normal)
+
+All interfaces operational.
+No alarms detected.`
+            }],
+            analysis: {
+                matchedSignatures: [],
+                healthChecks: [
+                    { rule: 'CPU Utilization', status: 'PASS', message: 'CPU at 15% - within normal range' },
+                    { rule: 'Memory Utilization', status: 'PASS', message: 'Memory at 45% - within normal range' },
+                    { rule: 'Temperature Check', status: 'PASS', message: 'Temperature 42C - normal operating range' }
+                ],
+                suggestedRemediation: null,
+                analysisTime: 0.5
+            }
+        },
+        {
+            id: 'SR-695888777',
+            customer: 'DataCenter Co',
+            description: 'Pending analysis - diagnostic data recently uploaded',
+            severity: 'P3',
+            created: '2026-01-30T11:00:00Z',
+            platform: '8818-SYS',
+            status: 'pending',
+            attachments: [{
+                name: 'diag_data.txt',
+                content: 'Diagnostic data pending analysis...'
+            }],
+            analysis: null
+        }
+    ];
+    
+    document.addEventListener('DOMContentLoaded', async () => {
+        await loadFaultSignatures();
+        await loadHealthRules();
+        loadCases();
+    });
+    
+    async function loadFaultSignatures() {
+        try {
+            const res = await fetch('/api/v1/signatures/?page_size=100');
+            const data = await res.json();
+            faultSignatures = data.items || [];
+        } catch (e) {
+            console.error('Error loading signatures:', e);
+        }
+    }
+    
+    async function loadHealthRules() {
+        try {
+            const res = await fetch('/api/v1/health-check-rules/?page_size=100');
+            const data = await res.json();
+            healthRules = data.items || [];
+        } catch (e) {
+            console.error('Error loading health rules:', e);
+        }
+    }
+    
+    function loadCases() {
+        supportCases = sampleCases;
+        updateStats();
+        renderCases(supportCases);
+    }
+    
+    function updateStats() {
+        const analyzed = supportCases.filter(c => c.analysis);
+        const withIssues = supportCases.filter(c => c.status === 'critical' || c.status === 'warning');
+        const sigMatches = supportCases.reduce((sum, c) => sum + (c.analysis?.matchedSignatures?.length || 0), 0);
+        const avgTime = analyzed.length > 0 
+            ? (analyzed.reduce((sum, c) => sum + (c.analysis?.analysisTime || 0), 0) / analyzed.length).toFixed(1)
+            : 0;
+        
+        document.getElementById('stat-total').textContent = supportCases.length;
+        document.getElementById('stat-issues').textContent = withIssues.length;
+        document.getElementById('stat-signatures').textContent = sigMatches;
+        document.getElementById('stat-time').textContent = avgTime + 's';
+    }
+    
+    function renderCases(cases) {
+        const tbody = document.getElementById('case-list');
+        
+        if (cases.length === 0) {
+            tbody.innerHTML = `
+                <tr>
+                    <td colspan="7" class="px-6 py-12 text-center text-gray-500">
+                        No support cases found
+                    </td>
+                </tr>
+            `;
+            return;
+        }
+        
+        tbody.innerHTML = cases.map(c => {
+            const statusConfig = {
+                critical: { bg: 'bg-red-100', text: 'text-red-800', icon: '🔴', label: 'Critical' },
+                warning: { bg: 'bg-yellow-100', text: 'text-yellow-800', icon: '🟡', label: 'Warning' },
+                healthy: { bg: 'bg-green-100', text: 'text-green-800', icon: '🟢', label: 'Healthy' },
+                pending: { bg: 'bg-gray-100', text: 'text-gray-800', icon: '⏳', label: 'Pending' }
+            };
+            const status = statusConfig[c.status] || statusConfig.pending;
+            
+            const findings = c.analysis 
+                ? `${c.analysis.matchedSignatures.length} sig, ${c.analysis.healthChecks.filter(h => h.status !== 'PASS').length} issues`
+                : 'Pending';
+            
+            return `
+                <tr class="hover:bg-gray-50 cursor-pointer" onclick="openCaseDetail('${c.id}')">
+                    <td class="px-6 py-4">
+                        <span class="inline-flex items-center px-3 py-1 rounded-full text-sm font-medium ${status.bg} ${status.text}">
+                            <span class="mr-1">${status.icon}</span>
+                            ${status.label}
+                        </span>
+                    </td>
+                    <td class="px-6 py-4 font-medium text-cisco-blue">${c.id}</td>
+                    <td class="px-6 py-4 text-gray-700">${c.customer}</td>
+                    <td class="px-6 py-4 text-gray-600 max-w-xs truncate">${c.description}</td>
+                    <td class="px-6 py-4">
+                        <span class="text-sm ${c.analysis ? 'text-gray-700' : 'text-gray-400'}">${findings}</span>
+                    </td>
+                    <td class="px-6 py-4 text-gray-500 text-sm">${new Date(c.created).toLocaleDateString()}</td>
+                    <td class="px-6 py-4">
+                        <button onclick="event.stopPropagation(); openCaseDetail('${c.id}')" class="text-cisco-blue hover:text-blue-700">
+                            View Details
+                        </button>
+                    </td>
+                </tr>
+            `;
+        }).join('');
+    }
+    
+    function filterCases() {
+        const search = document.getElementById('search-input').value.toLowerCase();
+        const status = document.getElementById('status-filter').value;
+        
+        let filtered = supportCases;
+        
+        if (search) {
+            filtered = filtered.filter(c => 
+                c.id.toLowerCase().includes(search) ||
+                c.customer.toLowerCase().includes(search) ||
+                c.description.toLowerCase().includes(search)
+            );
+        }
+        
+        if (status) {
+            filtered = filtered.filter(c => c.status === status);
+        }
+        
+        renderCases(filtered);
+    }
+    
+    function openCaseDetail(caseId) {
+        currentCase = supportCases.find(c => c.id === caseId);
+        if (!currentCase) return;
+        
+        // Update modal header
+        document.getElementById('modal-sr-number').textContent = currentCase.id;
+        document.getElementById('modal-description').textContent = currentCase.description;
+        
+        // Update summary
+        const summaryEl = document.getElementById('modal-summary');
+        if (currentCase.status === 'critical') {
+            summaryEl.className = 'mb-6 p-4 rounded-lg bg-red-50 border border-red-200';
+            summaryEl.innerHTML = `
+                <div class="flex items-center space-x-3">
+                    <span class="text-3xl">🔴</span>
+                    <div>
+                        <h3 class="font-bold text-red-800">Critical Issues Detected</h3>
+                        <p class="text-red-700">${currentCase.analysis.matchedSignatures.length} fault signature(s) matched, immediate attention required</p>
+                    </div>
+                </div>
+            `;
+        } else if (currentCase.status === 'warning') {
+            summaryEl.className = 'mb-6 p-4 rounded-lg bg-yellow-50 border border-yellow-200';
+            summaryEl.innerHTML = `
+                <div class="flex items-center space-x-3">
+                    <span class="text-3xl">🟡</span>
+                    <div>
+                        <h3 class="font-bold text-yellow-800">Warnings Found</h3>
+                        <p class="text-yellow-700">Health checks identified potential issues requiring review</p>
+                    </div>
+                </div>
+            `;
+        } else if (currentCase.status === 'healthy') {
+            summaryEl.className = 'mb-6 p-4 rounded-lg bg-green-50 border border-green-200';
+            summaryEl.innerHTML = `
+                <div class="flex items-center space-x-3">
+                    <span class="text-3xl">🟢</span>
+                    <div>
+                        <h3 class="font-bold text-green-800">System Healthy</h3>
+                        <p class="text-green-700">All health checks passed, no known issues detected</p>
+                    </div>
+                </div>
+            `;
+        } else {
+            summaryEl.className = 'mb-6 p-4 rounded-lg bg-gray-50 border border-gray-200';
+            summaryEl.innerHTML = `
+                <div class="flex items-center space-x-3">
+                    <span class="text-3xl">⏳</span>
+                    <div>
+                        <h3 class="font-bold text-gray-800">Analysis Pending</h3>
+                        <p class="text-gray-700">Diagnostic data is being analyzed...</p>
+                    </div>
+                </div>
+            `;
+        }
+        
+        // Populate tabs
+        populateSignaturesTab();
+        populateHealthTab();
+        populateRemediationTab();
+        populateDataTab();
+        
+        // Show modal
+        document.getElementById('case-modal').classList.remove('hidden');
+    }
+    
+    function populateSignaturesTab() {
+        const container = document.getElementById('mcontent-signatures');
+        
+        if (!currentCase.analysis || currentCase.analysis.matchedSignatures.length === 0) {
+            container.innerHTML = '<p class="text-gray-500 text-center py-8">No fault signatures matched</p>';
+            return;
+        }
+        
+        container.innerHTML = currentCase.analysis.matchedSignatures.map(sigName => {
+            const sig = faultSignatures.find(s => s.name === sigName) || { name: sigName, severity: 'UNKNOWN', description: 'Signature details not available' };
+            return `
+                <div class="border border-red-200 bg-red-50 rounded-lg p-4">
+                    <div class="flex items-center justify-between mb-2">
+                        <span class="font-bold text-red-800">${sig.name}</span>
+                        <span class="px-2 py-1 bg-red-200 text-red-800 text-xs rounded font-medium">${sig.severity}</span>
+                    </div>
+                    <p class="text-red-700 text-sm mb-3">${sig.description}</p>
+                    <div class="flex items-center space-x-4 text-xs text-red-600">
+                        <span>Component: ${sig.component || 'N/A'}</span>
+                        <span>Priority: ${sig.priority || 'N/A'}</span>
+                    </div>
+                </div>
+            `;
+        }).join('');
+    }
+    
+    function populateHealthTab() {
+        const container = document.getElementById('mcontent-health');
+        
+        if (!currentCase.analysis || !currentCase.analysis.healthChecks) {
+            container.innerHTML = '<p class="text-gray-500 text-center py-8">No health checks performed</p>';
+            return;
+        }
+        
+        container.innerHTML = currentCase.analysis.healthChecks.map(check => {
+            const statusConfig = {
+                PASS: { bg: 'bg-green-50', border: 'border-green-200', text: 'text-green-800', badge: 'bg-green-200 text-green-800' },
+                FAIL: { bg: 'bg-red-50', border: 'border-red-200', text: 'text-red-800', badge: 'bg-red-200 text-red-800' },
+                WARNING: { bg: 'bg-yellow-50', border: 'border-yellow-200', text: 'text-yellow-800', badge: 'bg-yellow-200 text-yellow-800' }
+            };
+            const config = statusConfig[check.status] || statusConfig.WARNING;
+            
+            return `
+                <div class="border ${config.border} ${config.bg} rounded-lg p-4">
+                    <div class="flex items-center justify-between mb-2">
+                        <span class="font-medium ${config.text}">${check.rule}</span>
+                        <span class="px-2 py-1 ${config.badge} text-xs rounded font-bold">${check.status}</span>
+                    </div>
+                    <p class="${config.text} text-sm">${check.message}</p>
+                </div>
+            `;
+        }).join('');
+    }
+    
+    function populateRemediationTab() {
+        const container = document.getElementById('mcontent-remediation');
+        
+        if (!currentCase.analysis || !currentCase.analysis.suggestedRemediation) {
+            container.innerHTML = '<p class="text-gray-500 text-center py-8">No remediation needed - system healthy</p>';
+            return;
+        }
+        
+        container.innerHTML = `
+            <div class="border border-blue-200 bg-blue-50 rounded-lg p-6">
+                <h3 class="font-bold text-blue-800 mb-3 flex items-center">
+                    <svg class="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"/>
+                    </svg>
+                    Suggested Remediation: ${currentCase.analysis.suggestedRemediation}
+                </h3>
+                <div class="space-y-3 text-blue-800">
+                    <p><strong>Recommended Actions:</strong></p>
+                    <ol class="list-decimal list-inside space-y-2 ml-4">
+                        <li>Review the matched fault signature and affected component</li>
+                        <li>Execute diagnostic commands to gather additional data</li>
+                        <li>Follow the linked remediation guide for step-by-step resolution</li>
+                        <li>If hardware failure is confirmed, initiate RMA process</li>
+                    </ol>
+                </div>
+                <div class="mt-4 pt-4 border-t border-blue-200">
+                    <a href="/remediation" class="text-blue-600 hover:text-blue-800 font-medium flex items-center">
+                        <span>View Full Remediation Guide</span>
+                        <svg class="w-4 h-4 ml-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/>
+                        </svg>
+                    </a>
+                </div>
+            </div>
+        `;
+    }
+    
+    function populateDataTab() {
+        const container = document.getElementById('mcontent-data');
+        
+        if (!currentCase.attachments || currentCase.attachments.length === 0) {
+            container.innerHTML = '<p class="text-gray-500 text-center py-8">No diagnostic data attached</p>';
+            return;
+        }
+        
+        container.innerHTML = currentCase.attachments.map(att => `
+            <div class="mb-4">
+                <div class="flex items-center justify-between mb-2">
+                    <span class="font-medium text-gray-800">${att.name}</span>
+                    <button onclick="copyDiagData()" class="text-cisco-blue hover:text-blue-700 text-sm">Copy</button>
+                </div>
+                <pre class="bg-gray-900 text-green-400 p-4 rounded-lg text-sm overflow-x-auto font-mono">${att.content}</pre>
+            </div>
+        `).join('');
+    }
+    
+    function switchModalTab(tab) {
+        // Hide all content
+        ['signatures', 'health', 'remediation', 'data'].forEach(t => {
+            document.getElementById('mcontent-' + t).classList.add('hidden');
+            document.getElementById('mtab-' + t).classList.remove('text-cisco-blue', 'border-b-2', 'border-cisco-blue');
+            document.getElementById('mtab-' + t).classList.add('text-gray-500');
+        });
+        
+        // Show selected
+        document.getElementById('mcontent-' + tab).classList.remove('hidden');
+        document.getElementById('mtab-' + tab).classList.remove('text-gray-500');
+        document.getElementById('mtab-' + tab).classList.add('text-cisco-blue', 'border-b-2', 'border-cisco-blue');
+    }
+    
+    function closeModal() {
+        document.getElementById('case-modal').classList.add('hidden');
+        currentCase = null;
+    }
+    
+    function refreshAnalysis() {
+        // Simulate re-analysis
+        alert('Refreshing analysis for all cases... (Demo: Analysis would be re-run on all diagnostic attachments)');
+    }
+    
+    function exportCaseReport() {
+        if (!currentCase) return;
+        
+        const report = {
+            caseId: currentCase.id,
+            customer: currentCase.customer,
+            description: currentCase.description,
+            analysisDate: new Date().toISOString(),
+            healthStatus: currentCase.status,
+            analysis: currentCase.analysis
+        };
+        
+        const blob = new Blob([JSON.stringify(report, null, 2)], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `${currentCase.id}_health_assessment.json`;
+        a.click();
+    }
+    
+    function addToCaseNotes() {
+        if (!currentCase || !currentCase.analysis) return;
+        
+        const notes = `
+=== AUTOMATED HEALTH ASSESSMENT ===
+Case: ${currentCase.id}
+Analysis Date: ${new Date().toLocaleString()}
+Status: ${currentCase.status.toUpperCase()}
+
+MATCHED FAULT SIGNATURES:
+${currentCase.analysis.matchedSignatures.length > 0 
+    ? currentCase.analysis.matchedSignatures.map(s => '- ' + s).join('\n')
+    : '- None'}
+
+HEALTH CHECK RESULTS:
+${currentCase.analysis.healthChecks.map(h => `- ${h.rule}: ${h.status} - ${h.message}`).join('\n')}
+
+SUGGESTED REMEDIATION:
+${currentCase.analysis.suggestedRemediation || 'No remediation required'}
+================================
+        `.trim();
+        
+        navigator.clipboard.writeText(notes).then(() => {
+            alert('Health assessment copied to clipboard! Paste into case notes.');
+        });
+    }
+    
+    function copyDiagData() {
+        if (currentCase?.attachments?.[0]) {
+            navigator.clipboard.writeText(currentCase.attachments[0].content);
+            alert('Diagnostic data copied to clipboard!');
+        }
+    }
+</script>
+{% endblock %}

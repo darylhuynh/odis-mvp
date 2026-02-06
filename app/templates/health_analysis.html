@@ -1,0 +1,709 @@
+{% extends "base.html" %}
+
+{% block title %}ODIS - Health Analysis Workbench{% endblock %}
+
+{% block content %}
+<div class="max-w-7xl mx-auto">
+    <!-- Header -->
+    <div class="mb-6">
+        <h1 class="text-2xl font-bold text-gray-900">Remote Device Health Analysis</h1>
+        <p class="text-gray-600 mt-1">Analyze operational data using diagnostic parsers and health check rules</p>
+    </div>
+    
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <!-- Left Column: Input & Configuration -->
+        <div class="space-y-6">
+            <!-- Data Input Section -->
+            <div class="bg-white rounded-lg shadow-md p-6">
+                <h2 class="text-lg font-semibold text-gray-800 mb-4 flex items-center">
+                    <svg class="w-5 h-5 mr-2 text-cisco-blue" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>
+                    </svg>
+                    Operational Data Input
+                </h2>
+                
+                <div class="space-y-4">
+                    <!-- Input Type Tabs -->
+                    <div class="flex border-b border-gray-200">
+                        <button onclick="switchInputTab('paste')" id="tab-paste" class="px-4 py-2 text-sm font-medium text-cisco-blue border-b-2 border-cisco-blue">
+                            Paste Data
+                        </button>
+                        <button onclick="switchInputTab('file')" id="tab-file" class="px-4 py-2 text-sm font-medium text-gray-500 hover:text-gray-700">
+                            Upload File
+                        </button>
+                        <button onclick="switchInputTab('sr')" id="tab-sr" class="px-4 py-2 text-sm font-medium text-gray-500 hover:text-gray-700">
+                            From SR Case
+                        </button>
+                    </div>
+                    
+                    <!-- Paste Data Tab -->
+                    <div id="content-paste" class="space-y-3">
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-1">Data Type</label>
+                            <select id="data-type" class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-cisco-blue">
+                                <option value="cli_output">CLI Output</option>
+                                <option value="show_command">Show Command Output</option>
+                                <option value="syslog">Syslog Messages</option>
+                                <option value="telemetry_json">Telemetry JSON</option>
+                                <option value="script_output">Script Output</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-1">Paste Operational Data</label>
+                            <textarea id="input-data" rows="12" placeholder="Paste CLI output, logs, or diagnostic data here...
+
+Example:
+RP/0/RP0/CPU0:router#show controllers optics 0/0/0/0
+Controller State: Up
+Transport Admin State: In Service
+
+         Alarm Status:
+         -------------
+         Detected Alarms: LOW-RX-PWR
+
+         Laser Bias Current = 35.2 mA
+         Actual TX Power = -1.48 dBm
+         RX Power = -15.80 dBm"
+                                class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm font-mono focus:ring-2 focus:ring-cisco-blue"></textarea>
+                        </div>
+                    </div>
+                    
+                    <!-- Upload File Tab -->
+                    <div id="content-file" class="hidden space-y-3">
+                        <div class="border-2 border-dashed border-gray-300 rounded-lg p-8 text-center hover:border-cisco-blue transition-colors">
+                            <svg class="w-12 h-12 mx-auto text-gray-400 mb-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"/>
+                            </svg>
+                            <p class="text-gray-600 mb-2">Drag & drop files here, or click to browse</p>
+                            <input type="file" id="file-input" class="hidden" accept=".txt,.log,.json,.xml" onchange="handleFileUpload(this)">
+                            <button onclick="document.getElementById('file-input').click()" class="px-4 py-2 bg-cisco-blue text-white rounded-lg hover:bg-blue-600">
+                                Select File
+                            </button>
+                            <p class="text-xs text-gray-500 mt-2">Supports: .txt, .log, .json, .xml</p>
+                        </div>
+                        <div id="file-preview" class="hidden">
+                            <label class="block text-sm font-medium text-gray-700 mb-1">File Contents</label>
+                            <textarea id="file-content" rows="8" readonly class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm font-mono bg-gray-50"></textarea>
+                        </div>
+                    </div>
+                    
+                    <!-- From SR Case Tab -->
+                    <div id="content-sr" class="hidden space-y-3">
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-1">SR Case Number</label>
+                            <div class="flex space-x-2">
+                                <input type="text" id="sr-number" placeholder="e.g., SR-694521847" 
+                                    class="flex-1 px-3 py-2 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-cisco-blue">
+                                <button onclick="loadSRData()" class="px-4 py-2 bg-cisco-blue text-white rounded-lg hover:bg-blue-600">
+                                    Load
+                                </button>
+                            </div>
+                        </div>
+                        <div id="sr-data" class="hidden">
+                            <div class="bg-blue-50 border border-blue-200 rounded-lg p-4 mb-3">
+                                <div class="flex items-center justify-between mb-2">
+                                    <span class="font-medium text-blue-800" id="sr-title">SR-694521847</span>
+                                    <span class="text-xs bg-blue-100 text-blue-700 px-2 py-1 rounded">Hardware Issue</span>
+                                </div>
+                                <p class="text-sm text-blue-700" id="sr-description">Fan tray voltage alarm on 8818 chassis</p>
+                            </div>
+                            <label class="block text-sm font-medium text-gray-700 mb-1">Attached Diagnostic Data</label>
+                            <textarea id="sr-content" rows="8" readonly class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm font-mono bg-gray-50"></textarea>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Parser & Rule Selection -->
+            <div class="bg-white rounded-lg shadow-md p-6">
+                <h2 class="text-lg font-semibold text-gray-800 mb-4 flex items-center">
+                    <svg class="w-5 h-5 mr-2 text-purple-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/>
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/>
+                    </svg>
+                    Analysis Configuration
+                </h2>
+                
+                <div class="space-y-4">
+                    <!-- Parser Selection -->
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">Select Parsers to Apply</label>
+                        <div id="parser-list" class="space-y-2 max-h-40 overflow-y-auto border border-gray-200 rounded-lg p-3">
+                            <p class="text-sm text-gray-500">Loading parsers...</p>
+                        </div>
+                    </div>
+                    
+                    <!-- Health Rule Selection -->
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">Select Health Check Rules</label>
+                        <div id="rule-list" class="space-y-2 max-h-40 overflow-y-auto border border-gray-200 rounded-lg p-3">
+                            <p class="text-sm text-gray-500">Loading rules...</p>
+                        </div>
+                    </div>
+                    
+                    <!-- Run Analysis Button -->
+                    <button onclick="runAnalysis()" id="run-btn" class="w-full py-3 bg-gradient-to-r from-cisco-blue to-purple-600 text-white font-semibold rounded-lg hover:opacity-90 transition-opacity flex items-center justify-center space-x-2">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664z"/>
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                        </svg>
+                        <span>Run Health Analysis</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Right Column: Results -->
+        <div class="space-y-6">
+            <!-- Analysis Summary -->
+            <div id="analysis-summary" class="hidden bg-white rounded-lg shadow-md p-6">
+                <h2 class="text-lg font-semibold text-gray-800 mb-4 flex items-center">
+                    <svg class="w-5 h-5 mr-2 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/>
+                    </svg>
+                    Analysis Summary
+                </h2>
+                
+                <div class="grid grid-cols-3 gap-4 mb-4">
+                    <div class="bg-green-50 rounded-lg p-4 text-center">
+                        <div class="text-2xl font-bold text-green-600" id="pass-count">0</div>
+                        <div class="text-sm text-green-700">Passed</div>
+                    </div>
+                    <div class="bg-red-50 rounded-lg p-4 text-center">
+                        <div class="text-2xl font-bold text-red-600" id="fail-count">0</div>
+                        <div class="text-sm text-red-700">Failed</div>
+                    </div>
+                    <div class="bg-yellow-50 rounded-lg p-4 text-center">
+                        <div class="text-2xl font-bold text-yellow-600" id="warning-count">0</div>
+                        <div class="text-sm text-yellow-700">Warnings</div>
+                    </div>
+                </div>
+                
+                <div id="overall-status" class="p-4 rounded-lg text-center">
+                    <!-- Overall status will be inserted here -->
+                </div>
+            </div>
+            
+            <!-- Parsed Data Results -->
+            <div id="parsed-results" class="hidden bg-white rounded-lg shadow-md p-6">
+                <h2 class="text-lg font-semibold text-gray-800 mb-4 flex items-center">
+                    <svg class="w-5 h-5 mr-2 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 20l4-16m4 4l4 4-4 4M6 16l-4-4 4-4"/>
+                    </svg>
+                    Parsed Data
+                </h2>
+                
+                <div id="parsed-content" class="space-y-3">
+                    <!-- Parsed results will be inserted here -->
+                </div>
+            </div>
+            
+            <!-- Health Check Results -->
+            <div id="health-results" class="hidden bg-white rounded-lg shadow-md p-6">
+                <h2 class="text-lg font-semibold text-gray-800 mb-4 flex items-center">
+                    <svg class="w-5 h-5 mr-2 text-orange-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"/>
+                    </svg>
+                    Health Check Results
+                </h2>
+                
+                <div id="health-content" class="space-y-3">
+                    <!-- Health check results will be inserted here -->
+                </div>
+            </div>
+            
+            <!-- Export Options -->
+            <div id="export-section" class="hidden bg-white rounded-lg shadow-md p-6">
+                <h2 class="text-lg font-semibold text-gray-800 mb-4">Export Results</h2>
+                <div class="flex space-x-3">
+                    <button onclick="exportResults('json')" class="flex-1 py-2 px-4 bg-gray-100 text-gray-700 rounded-lg hover:bg-gray-200 flex items-center justify-center space-x-2">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/>
+                        </svg>
+                        <span>JSON</span>
+                    </button>
+                    <button onclick="exportResults('pdf')" class="flex-1 py-2 px-4 bg-gray-100 text-gray-700 rounded-lg hover:bg-gray-200 flex items-center justify-center space-x-2">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/>
+                        </svg>
+                        <span>PDF Report</span>
+                    </button>
+                    <button onclick="exportResults('sr')" class="flex-1 py-2 px-4 bg-cisco-blue text-white rounded-lg hover:bg-blue-600 flex items-center justify-center space-x-2">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7H5a2 2 0 00-2 2v9a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-3m-1 4l-3 3m0 0l-3-3m3 3V4"/>
+                        </svg>
+                        <span>Attach to SR</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    let parsers = [];
+    let healthRules = [];
+    let analysisResults = null;
+    
+    // Load parsers and rules on page load
+    document.addEventListener('DOMContentLoaded', async () => {
+        await loadParsers();
+        await loadHealthRules();
+    });
+    
+    async function loadParsers() {
+        try {
+            const response = await fetch('/api/v1/diagnostic-parsers/?page_size=100');
+            const data = await response.json();
+            parsers = data.items || data || [];
+            
+            const container = document.getElementById('parser-list');
+            if (parsers.length === 0) {
+                container.innerHTML = '<p class="text-sm text-gray-500">No parsers available</p>';
+                return;
+            }
+            
+            container.innerHTML = parsers.map(p => `
+                <label class="flex items-center p-2 hover:bg-gray-50 rounded cursor-pointer">
+                    <input type="checkbox" value="${p.id}" class="parser-checkbox w-4 h-4 text-cisco-blue rounded">
+                    <div class="ml-3">
+                        <span class="text-sm font-medium text-gray-800">${p.name}</span>
+                        <span class="text-xs text-gray-500 ml-2">${p.parser_type || 'REGEX'}</span>
+                    </div>
+                </label>
+            `).join('');
+        } catch (e) {
+            console.error('Error loading parsers:', e);
+            document.getElementById('parser-list').innerHTML = '<p class="text-sm text-red-500">Error loading parsers</p>';
+        }
+    }
+    
+    async function loadHealthRules() {
+        try {
+            const response = await fetch('/api/v1/health-check-rules/?page_size=100');
+            const data = await response.json();
+            healthRules = data.items || data || [];
+            
+            const container = document.getElementById('rule-list');
+            if (healthRules.length === 0) {
+                container.innerHTML = '<p class="text-sm text-gray-500">No health rules available</p>';
+                return;
+            }
+            
+            container.innerHTML = healthRules.map(r => `
+                <label class="flex items-center p-2 hover:bg-gray-50 rounded cursor-pointer">
+                    <input type="checkbox" value="${r.id}" class="rule-checkbox w-4 h-4 text-purple-600 rounded">
+                    <div class="ml-3 flex-1">
+                        <span class="text-sm font-medium text-gray-800">${r.name}</span>
+                        <span class="text-xs px-2 py-0.5 rounded ml-2 ${
+                            r.severity === 'CRITICAL' ? 'bg-red-100 text-red-700' :
+                            r.severity === 'MAJOR' ? 'bg-orange-100 text-orange-700' :
+                            'bg-yellow-100 text-yellow-700'
+                        }">${r.severity || 'WARNING'}</span>
+                    </div>
+                </label>
+            `).join('');
+        } catch (e) {
+            console.error('Error loading rules:', e);
+            document.getElementById('rule-list').innerHTML = '<p class="text-sm text-red-500">Error loading rules</p>';
+        }
+    }
+    
+    function switchInputTab(tab) {
+        // Hide all content
+        document.querySelectorAll('[id^="content-"]').forEach(el => {
+            if (el.id.startsWith('content-paste') || el.id.startsWith('content-file') || el.id.startsWith('content-sr')) {
+                el.classList.add('hidden');
+            }
+        });
+        // Reset all tabs
+        ['paste', 'file', 'sr'].forEach(t => {
+            const tabEl = document.getElementById('tab-' + t);
+            tabEl.classList.remove('text-cisco-blue', 'border-b-2', 'border-cisco-blue');
+            tabEl.classList.add('text-gray-500');
+        });
+        // Show selected
+        document.getElementById('content-' + tab).classList.remove('hidden');
+        const activeTab = document.getElementById('tab-' + tab);
+        activeTab.classList.remove('text-gray-500');
+        activeTab.classList.add('text-cisco-blue', 'border-b-2', 'border-cisco-blue');
+    }
+    
+    function handleFileUpload(input) {
+        const file = input.files[0];
+        if (!file) return;
+        
+        const reader = new FileReader();
+        reader.onload = function(e) {
+            document.getElementById('file-content').value = e.target.result;
+            document.getElementById('file-preview').classList.remove('hidden');
+        };
+        reader.readAsText(file);
+    }
+    
+    async function loadSRData() {
+        const srNumber = document.getElementById('sr-number').value.trim();
+        if (!srNumber) {
+            alert('Please enter an SR number');
+            return;
+        }
+        
+        // Simulate loading SR data (in production, this would call an API)
+        document.getElementById('sr-title').textContent = srNumber;
+        document.getElementById('sr-description').textContent = 'Fan tray voltage alarm on 8818 chassis - Customer reporting intermittent alarms';
+        document.getElementById('sr-content').value = `RP/0/RP0/CPU0:router#show environment all location 0/FT1
+Location  VOLTAGE                                  Value    Crit   Minor   Minor   Crit
+          Sensor                                   (mV)     (Lo)   (Lo)    (Hi)    (Hi)
+-----------------------------------------------------------------------------------------
+0/FT1     P1P2V                                    1184     1080   1110    1290    1320
+          Input_Vol                                -        47000  50500   56000   57500
+
+Location  CURRENT                                  Value    
+          Sensor                                   (mA)    
+-----------------------------------------------------------------------------------------
+0/FT1     Input_Cur                                -
+
+================================================================================
+  Location     Card Type         Power     Power      Status
+                                Allocated   Used
+                                Watts       Watts
+================================================================================
+  0/FT1        8808-FAN           687       -          ON`;
+        
+        document.getElementById('sr-data').classList.remove('hidden');
+    }
+    
+    function getInputData() {
+        // Check which tab is active and get data from there
+        const pasteData = document.getElementById('input-data').value;
+        const fileData = document.getElementById('file-content').value;
+        const srData = document.getElementById('sr-content').value;
+        
+        return pasteData || fileData || srData;
+    }
+    
+    async function runAnalysis() {
+        const inputData = getInputData();
+        if (!inputData.trim()) {
+            alert('Please provide operational data to analyze');
+            return;
+        }
+        
+        const selectedParsers = Array.from(document.querySelectorAll('.parser-checkbox:checked')).map(cb => parseInt(cb.value));
+        const selectedRules = Array.from(document.querySelectorAll('.rule-checkbox:checked')).map(cb => parseInt(cb.value));
+        
+        if (selectedParsers.length === 0 && selectedRules.length === 0) {
+            alert('Please select at least one parser or health check rule');
+            return;
+        }
+        
+        // Show loading state
+        const runBtn = document.getElementById('run-btn');
+        runBtn.disabled = true;
+        runBtn.innerHTML = '<div class="animate-spin w-5 h-5 border-2 border-white border-t-transparent rounded-full"></div><span class="ml-2">Analyzing...</span>';
+        
+        try {
+            // Call analysis API
+            const response = await fetch('/api/v1/health-analysis/analyze', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    input_data: inputData,
+                    data_type: document.getElementById('data-type').value,
+                    parser_ids: selectedParsers,
+                    rule_ids: selectedRules
+                })
+            });
+            
+            if (!response.ok) {
+                throw new Error('Analysis failed');
+            }
+            
+            analysisResults = await response.json();
+            displayResults(analysisResults);
+            
+        } catch (e) {
+            console.error('Analysis error:', e);
+            // Use client-side fallback for demo
+            analysisResults = performLocalAnalysis(inputData, selectedParsers, selectedRules);
+            displayResults(analysisResults);
+        }
+        
+        // Reset button
+        runBtn.disabled = false;
+        runBtn.innerHTML = '<svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg><span>Run Health Analysis</span>';
+    }
+    
+    function performLocalAnalysis(inputData, parserIds, ruleIds) {
+        // Client-side analysis for demo purposes
+        const results = {
+            parsed_data: [],
+            health_checks: [],
+            summary: { passed: 0, failed: 0, warnings: 0 }
+        };
+        
+        // Apply parsers
+        parserIds.forEach(id => {
+            const parser = parsers.find(p => p.id === id);
+            if (!parser) return;
+            
+            const extracted = applyParser(inputData, parser);
+            results.parsed_data.push({
+                parser_name: parser.name,
+                parser_type: parser.parser_type || 'REGEX',
+                fields: extracted
+            });
+        });
+        
+        // Apply health check rules
+        ruleIds.forEach(id => {
+            const rule = healthRules.find(r => r.id === id);
+            if (!rule) return;
+            
+            const checkResult = evaluateRule(inputData, results.parsed_data, rule);
+            results.health_checks.push(checkResult);
+            
+            if (checkResult.status === 'PASS') results.summary.passed++;
+            else if (checkResult.status === 'FAIL') results.summary.failed++;
+            else results.summary.warnings++;
+        });
+        
+        return results;
+    }
+    
+    function applyParser(inputData, parser) {
+        // Demo parser logic
+        const fields = [];
+        
+        // Check for common patterns based on parser name
+        if (parser.name.includes('OPTICS') || parser.name.includes('optics')) {
+            // Extract optics-related values
+            const rxMatch = inputData.match(/RX Power\s*=?\s*(-?\d+\.?\d*)\s*dBm/i);
+            const txMatch = inputData.match(/TX Power\s*=?\s*(-?\d+\.?\d*)\s*dBm/i);
+            const biasMatch = inputData.match(/Laser Bias Current\s*=?\s*(\d+\.?\d*)\s*mA/i);
+            const alarmMatch = inputData.match(/Detected Alarms:\s*(.+)/i);
+            
+            if (rxMatch) fields.push({ name: 'rx_power_dbm', value: parseFloat(rxMatch[1]), unit: 'dBm' });
+            if (txMatch) fields.push({ name: 'tx_power_dbm', value: parseFloat(txMatch[1]), unit: 'dBm' });
+            if (biasMatch) fields.push({ name: 'laser_bias_ma', value: parseFloat(biasMatch[1]), unit: 'mA' });
+            if (alarmMatch) fields.push({ name: 'alarms', value: alarmMatch[1].trim(), unit: '' });
+        }
+        
+        if (parser.name.includes('S1') || parser.name.includes('ASIC')) {
+            // Extract S1/ASIC-related values
+            const memMatch = inputData.match(/memory[_\s]usage[:\s]*(\d+)/i);
+            const errMatch = inputData.match(/error[_\s]count[:\s]*(\d+)/i);
+            
+            if (memMatch) fields.push({ name: 'memory_usage', value: parseInt(memMatch[1]), unit: '%' });
+            if (errMatch) fields.push({ name: 'error_count', value: parseInt(errMatch[1]), unit: '' });
+        }
+        
+        // Generic extraction for environment data
+        const voltMatch = inputData.match(/Input_Vol\s+(-|\d+)/i);
+        const curMatch = inputData.match(/Input_Cur\s+(-|\d+)/i);
+        
+        if (voltMatch) {
+            const val = voltMatch[1] === '-' ? 'SENSOR_FAILURE' : parseInt(voltMatch[1]);
+            fields.push({ name: 'input_voltage', value: val, unit: voltMatch[1] === '-' ? '' : 'mV' });
+        }
+        if (curMatch) {
+            const val = curMatch[1] === '-' ? 'SENSOR_FAILURE' : parseInt(curMatch[1]);
+            fields.push({ name: 'input_current', value: val, unit: curMatch[1] === '-' ? '' : 'mA' });
+        }
+        
+        return fields;
+    }
+    
+    function evaluateRule(inputData, parsedData, rule) {
+        // Demo rule evaluation logic
+        const result = {
+            rule_name: rule.name,
+            rule_id: rule.id,
+            severity: rule.severity || 'WARNING',
+            status: 'PASS',
+            message: '',
+            details: []
+        };
+        
+        // Check based on rule name/type
+        if (rule.name.includes('OPTICS') || rule.name.includes('DOM')) {
+            // Check for optics issues
+            if (inputData.includes('LOW-RX-PWR') || inputData.includes('LOW_RX_PWR')) {
+                result.status = 'FAIL';
+                result.message = 'Low receive power alarm detected';
+                result.details.push({ check: 'RX Power Alarm', expected: 'None', actual: 'LOW-RX-PWR', result: 'FAIL' });
+            }
+            
+            const rxMatch = inputData.match(/RX Power\s*=?\s*(-?\d+\.?\d*)\s*dBm/i);
+            if (rxMatch) {
+                const rxPower = parseFloat(rxMatch[1]);
+                if (rxPower < -14) {
+                    result.status = 'FAIL';
+                    result.message = 'RX power below critical threshold (-14 dBm)';
+                    result.details.push({ check: 'RX Power Level', expected: '> -14 dBm', actual: `${rxPower} dBm`, result: 'FAIL' });
+                } else if (rxPower < -10) {
+                    if (result.status !== 'FAIL') result.status = 'WARNING';
+                    result.details.push({ check: 'RX Power Level', expected: '> -10 dBm', actual: `${rxPower} dBm`, result: 'WARNING' });
+                } else {
+                    result.details.push({ check: 'RX Power Level', expected: '> -10 dBm', actual: `${rxPower} dBm`, result: 'PASS' });
+                }
+            }
+        }
+        
+        if (rule.name.includes('ASIC') || rule.name.includes('S1')) {
+            // Check for ASIC/memory issues
+            if (inputData.includes('error') || inputData.includes('fault')) {
+                result.status = 'FAIL';
+                result.message = 'ASIC errors detected in output';
+                result.details.push({ check: 'Error Detection', expected: 'No errors', actual: 'Errors found', result: 'FAIL' });
+            } else {
+                result.message = 'No ASIC errors detected';
+                result.details.push({ check: 'Error Detection', expected: 'No errors', actual: 'None', result: 'PASS' });
+            }
+        }
+        
+        // Check for sensor failures (dash values)
+        if (inputData.includes('Input_Vol') && inputData.match(/Input_Vol\s+-/)) {
+            result.status = 'FAIL';
+            result.message = 'Voltage sensor failure detected';
+            result.details.push({ check: 'Voltage Sensor', expected: 'Valid reading', actual: 'SENSOR_FAILURE (-)', result: 'FAIL' });
+        }
+        
+        if (inputData.includes('Input_Cur') && inputData.match(/Input_Cur\s+-/)) {
+            result.status = 'FAIL';
+            result.message = 'Current sensor failure detected';
+            result.details.push({ check: 'Current Sensor', expected: 'Valid reading', actual: 'SENSOR_FAILURE (-)', result: 'FAIL' });
+        }
+        
+        if (result.details.length === 0) {
+            result.message = 'Rule evaluated - no issues found';
+            result.details.push({ check: 'General Check', expected: 'Normal', actual: 'Normal', result: 'PASS' });
+        }
+        
+        return result;
+    }
+    
+    function displayResults(results) {
+        // Show all result sections
+        document.getElementById('analysis-summary').classList.remove('hidden');
+        document.getElementById('parsed-results').classList.remove('hidden');
+        document.getElementById('health-results').classList.remove('hidden');
+        document.getElementById('export-section').classList.remove('hidden');
+        
+        // Update summary
+        document.getElementById('pass-count').textContent = results.summary.passed;
+        document.getElementById('fail-count').textContent = results.summary.failed;
+        document.getElementById('warning-count').textContent = results.summary.warnings;
+        
+        const overallStatus = document.getElementById('overall-status');
+        if (results.summary.failed > 0) {
+            overallStatus.className = 'p-4 rounded-lg text-center bg-red-100';
+            overallStatus.innerHTML = '<span class="text-lg font-bold text-red-700">⚠️ Issues Detected - Action Required</span>';
+        } else if (results.summary.warnings > 0) {
+            overallStatus.className = 'p-4 rounded-lg text-center bg-yellow-100';
+            overallStatus.innerHTML = '<span class="text-lg font-bold text-yellow-700">⚡ Warnings Found - Review Recommended</span>';
+        } else {
+            overallStatus.className = 'p-4 rounded-lg text-center bg-green-100';
+            overallStatus.innerHTML = '<span class="text-lg font-bold text-green-700">✓ All Checks Passed - System Healthy</span>';
+        }
+        
+        // Display parsed data
+        const parsedContent = document.getElementById('parsed-content');
+        if (results.parsed_data.length === 0) {
+            parsedContent.innerHTML = '<p class="text-sm text-gray-500">No data parsed (select parsers to extract data)</p>';
+        } else {
+            parsedContent.innerHTML = results.parsed_data.map(pd => `
+                <div class="border border-gray-200 rounded-lg p-4">
+                    <div class="flex items-center justify-between mb-2">
+                        <span class="font-medium text-gray-800">${pd.parser_name}</span>
+                        <span class="text-xs bg-blue-100 text-blue-700 px-2 py-1 rounded">${pd.parser_type}</span>
+                    </div>
+                    ${pd.fields.length === 0 ? 
+                        '<p class="text-sm text-gray-500">No matching data found</p>' :
+                        `<table class="w-full text-sm">
+                            <thead class="bg-gray-50">
+                                <tr>
+                                    <th class="text-left px-2 py-1 text-gray-600">Field</th>
+                                    <th class="text-left px-2 py-1 text-gray-600">Value</th>
+                                    <th class="text-left px-2 py-1 text-gray-600">Unit</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                ${pd.fields.map(f => `
+                                    <tr class="border-t border-gray-100">
+                                        <td class="px-2 py-1 font-mono text-gray-700">${f.name}</td>
+                                        <td class="px-2 py-1 ${f.value === 'SENSOR_FAILURE' ? 'text-red-600 font-bold' : 'text-gray-900'}">${f.value}</td>
+                                        <td class="px-2 py-1 text-gray-500">${f.unit}</td>
+                                    </tr>
+                                `).join('')}
+                            </tbody>
+                        </table>`
+                    }
+                </div>
+            `).join('');
+        }
+        
+        // Display health check results
+        const healthContent = document.getElementById('health-content');
+        if (results.health_checks.length === 0) {
+            healthContent.innerHTML = '<p class="text-sm text-gray-500">No health checks run (select rules to evaluate)</p>';
+        } else {
+            healthContent.innerHTML = results.health_checks.map(hc => `
+                <div class="border ${hc.status === 'FAIL' ? 'border-red-300 bg-red-50' : hc.status === 'WARNING' ? 'border-yellow-300 bg-yellow-50' : 'border-green-300 bg-green-50'} rounded-lg p-4">
+                    <div class="flex items-center justify-between mb-2">
+                        <span class="font-medium ${hc.status === 'FAIL' ? 'text-red-800' : hc.status === 'WARNING' ? 'text-yellow-800' : 'text-green-800'}">${hc.rule_name}</span>
+                        <span class="text-xs px-2 py-1 rounded font-bold ${
+                            hc.status === 'FAIL' ? 'bg-red-200 text-red-800' :
+                            hc.status === 'WARNING' ? 'bg-yellow-200 text-yellow-800' :
+                            'bg-green-200 text-green-800'
+                        }">${hc.status}</span>
+                    </div>
+                    <p class="text-sm ${hc.status === 'FAIL' ? 'text-red-700' : hc.status === 'WARNING' ? 'text-yellow-700' : 'text-green-700'} mb-2">${hc.message}</p>
+                    ${hc.details.length > 0 ? `
+                        <table class="w-full text-xs">
+                            <thead class="bg-white bg-opacity-50">
+                                <tr>
+                                    <th class="text-left px-2 py-1">Check</th>
+                                    <th class="text-left px-2 py-1">Expected</th>
+                                    <th class="text-left px-2 py-1">Actual</th>
+                                    <th class="text-left px-2 py-1">Result</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                ${hc.details.map(d => `
+                                    <tr class="border-t border-white border-opacity-50">
+                                        <td class="px-2 py-1">${d.check}</td>
+                                        <td class="px-2 py-1">${d.expected}</td>
+                                        <td class="px-2 py-1 font-mono">${d.actual}</td>
+                                        <td class="px-2 py-1 font-bold ${d.result === 'FAIL' ? 'text-red-700' : d.result === 'WARNING' ? 'text-yellow-700' : 'text-green-700'}">${d.result}</td>
+                                    </tr>
+                                `).join('')}
+                            </tbody>
+                        </table>
+                    ` : ''}
+                </div>
+            `).join('');
+        }
+    }
+    
+    function exportResults(format) {
+        if (!analysisResults) {
+            alert('No results to export. Run an analysis first.');
+            return;
+        }
+        
+        if (format === 'json') {
+            const blob = new Blob([JSON.stringify(analysisResults, null, 2)], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'health_analysis_results.json';
+            a.click();
+        } else if (format === 'pdf') {
+            alert('PDF export would generate a formatted health analysis report. (Feature demo)');
+        } else if (format === 'sr') {
+            alert('This would attach the analysis results to the associated SR case. (Feature demo)');
+        }
+    }
+</script>
+{% endblock %}

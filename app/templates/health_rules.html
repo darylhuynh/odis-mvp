@@ -1,0 +1,246 @@
+{% extends "base.html" %}
+
+{% block title %}Health Rules - ODIS{% endblock %}
+
+{% block content %}
+<div class="space-y-6">
+    <!-- Header -->
+    <div class="flex items-center justify-between">
+        <div>
+            <h1 class="text-2xl font-bold text-gray-800">Health Rules</h1>
+            <p class="text-gray-500">Define health monitoring rules with thresholds and conditions</p>
+        </div>
+        <a href="/health-rules/new" class="inline-flex items-center px-4 py-2 bg-cisco-blue text-white rounded-lg hover:bg-cisco-dark transition-colors">
+            <svg class="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/>
+            </svg>
+            New Rule
+        </a>
+    </div>
+    
+    <!-- Filters -->
+    <div class="bg-white rounded-xl shadow-sm p-4 border border-gray-100">
+        <div class="grid grid-cols-1 md:grid-cols-5 gap-4">
+            <div>
+                <label class="block text-sm font-medium text-gray-700 mb-1">Search</label>
+                <input type="text" id="search" placeholder="Search rules..." class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-cisco-blue focus:border-transparent">
+            </div>
+            <div>
+                <label class="block text-sm font-medium text-gray-700 mb-1">Category</label>
+                <select id="category" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-cisco-blue focus:border-transparent">
+                    <option value="">All</option>
+                    <option value="CPU">CPU</option>
+                    <option value="MEMORY">Memory</option>
+                    <option value="INTERFACE">Interface</option>
+                    <option value="OPTICS">Optics</option>
+                    <option value="TEMPERATURE">Temperature</option>
+                    <option value="POWER">Power</option>
+                    <option value="FAN">Fan</option>
+                    <option value="BGP">BGP</option>
+                    <option value="OSPF">OSPF</option>
+                </select>
+            </div>
+            <div>
+                <label class="block text-sm font-medium text-gray-700 mb-1">Data Source</label>
+                <select id="data-source" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-cisco-blue focus:border-transparent">
+                    <option value="">All</option>
+                    <option value="telemetry">Telemetry</option>
+                    <option value="snmp">SNMP</option>
+                    <option value="cli">CLI</option>
+                    <option value="api">API</option>
+                </select>
+            </div>
+            <div>
+                <label class="block text-sm font-medium text-gray-700 mb-1">Status</label>
+                <select id="status" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-cisco-blue focus:border-transparent">
+                    <option value="">All</option>
+                    <option value="true">Enabled</option>
+                    <option value="false">Disabled</option>
+                </select>
+            </div>
+            <div class="flex items-end">
+                <button onclick="loadRules()" class="w-full px-4 py-2 bg-gray-100 text-gray-700 rounded-lg hover:bg-gray-200 transition-colors">
+                    Apply Filters
+                </button>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Rules Table -->
+    <div class="bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden">
+        <table class="w-full">
+            <thead class="bg-gray-50">
+                <tr>
+                    <th class="px-6 py-3 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider">Name</th>
+                    <th class="px-6 py-3 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider">Category</th>
+                    <th class="px-6 py-3 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider">Metric</th>
+                    <th class="px-6 py-3 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider">Thresholds</th>
+                    <th class="px-6 py-3 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider">Source</th>
+                    <th class="px-6 py-3 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider">Status</th>
+                    <th class="px-6 py-3 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider">Actions</th>
+                </tr>
+            </thead>
+            <tbody id="rules-table" class="divide-y divide-gray-100">
+                <tr>
+                    <td colspan="7" class="px-6 py-8 text-center text-gray-500">Loading...</td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+    
+    <!-- Pagination -->
+    <div class="flex items-center justify-between">
+        <p class="text-sm text-gray-500" id="pagination-info">Showing 0 of 0 rules</p>
+        <div class="flex space-x-2">
+            <button id="prev-btn" onclick="prevPage()" disabled class="px-3 py-1 border border-gray-300 rounded-lg text-gray-500 disabled:opacity-50">Previous</button>
+            <button id="next-btn" onclick="nextPage()" disabled class="px-3 py-1 border border-gray-300 rounded-lg text-gray-500 disabled:opacity-50">Next</button>
+        </div>
+    </div>
+</div>
+
+{% endblock %}
+
+{% block scripts %}
+<script>
+    let currentPage = 1;
+    let totalPages = 1;
+    let totalItems = 0;
+    
+    const categoryColors = {
+        'CPU': 'bg-blue-100 text-blue-800',
+        'MEMORY': 'bg-purple-100 text-purple-800',
+        'INTERFACE': 'bg-green-100 text-green-800',
+        'OPTICS': 'bg-yellow-100 text-yellow-800',
+        'TEMPERATURE': 'bg-red-100 text-red-800',
+        'POWER': 'bg-orange-100 text-orange-800',
+        'FAN': 'bg-cyan-100 text-cyan-800',
+        'BGP': 'bg-indigo-100 text-indigo-800',
+        'OSPF': 'bg-pink-100 text-pink-800'
+    };
+    
+    async function loadRules() {
+        const search = document.getElementById('search').value;
+        const category = document.getElementById('category').value;
+        const dataSource = document.getElementById('data-source').value;
+        const status = document.getElementById('status').value;
+        
+        let url = `/api/v1/health-rules/?page=${currentPage}&page_size=10`;
+        if (search) url += `&search=${encodeURIComponent(search)}`;
+        if (category) url += `&category=${category}`;
+        if (dataSource) url += `&data_source=${dataSource}`;
+        if (status) url += `&is_enabled=${status}`;
+        
+        try {
+            const res = await fetch(url);
+            const data = await res.json();
+            
+            totalItems = data.total;
+            totalPages = Math.ceil(data.total / data.page_size);
+            
+            const tbody = document.getElementById('rules-table');
+            
+            if (data.items.length === 0) {
+                tbody.innerHTML = `
+                    <tr>
+                        <td colspan="7" class="px-6 py-8 text-center text-gray-500">
+                            No health rules found. <a href="/health-rules/new" class="text-cisco-blue hover:underline">Create one</a>
+                        </td>
+                    </tr>
+                `;
+            } else {
+                tbody.innerHTML = data.items.map(rule => {
+                    const thresholds = [];
+                    if (rule.warning_threshold != null) thresholds.push(`W: ${rule.threshold_operator}${rule.warning_threshold}${rule.threshold_unit || ''}`);
+                    if (rule.critical_threshold != null) thresholds.push(`C: ${rule.threshold_operator}${rule.critical_threshold}${rule.threshold_unit || ''}`);
+                    
+                    const telemetryCount = rule.telemetry_paths?.length || 0;
+                    const cliCount = rule.cli_commands?.length || 0;
+                    
+                    return `
+                        <tr class="hover:bg-gray-50">
+                            <td class="px-6 py-4">
+                                <a href="/health-rules/${rule.id}" class="font-medium text-gray-900 hover:text-cisco-blue">${rule.name}</a>
+                                <div class="text-sm text-gray-500">
+                                    ${telemetryCount > 0 ? `<span class="text-xs text-purple-600">${telemetryCount} telemetry paths</span>` : ''}
+                                    ${cliCount > 0 ? `<span class="text-xs text-green-600 ml-2">${cliCount} CLI cmds</span>` : ''}
+                                </div>
+                            </td>
+                            <td class="px-6 py-4">
+                                <span class="px-2 py-1 text-xs font-medium rounded-full ${categoryColors[rule.category] || 'bg-gray-100 text-gray-800'}">${rule.category}</span>
+                            </td>
+                            <td class="px-6 py-4 text-gray-600">${rule.metric_type}</td>
+                            <td class="px-6 py-4 text-gray-600 text-sm">${thresholds.join(', ') || '-'}</td>
+                            <td class="px-6 py-4 text-gray-600">${rule.data_source}</td>
+                            <td class="px-6 py-4">
+                                ${rule.is_enabled 
+                                    ? '<span class="px-2 py-1 text-xs font-medium rounded-full bg-green-100 text-green-800">Enabled</span>'
+                                    : '<span class="px-2 py-1 text-xs font-medium rounded-full bg-gray-100 text-gray-800">Disabled</span>'
+                                }
+                            </td>
+                            <td class="px-6 py-4">
+                                <div class="flex space-x-2">
+                                    <a href="/health-rules/${rule.id}" class="text-gray-600 hover:text-gray-800">View</a>
+                                    <a href="/health-rules/${rule.id}/edit" class="text-cisco-blue hover:text-cisco-dark">Edit</a>
+                                    <button onclick="deleteRule(${rule.id})" class="text-red-600 hover:text-red-800">Delete</button>
+                                </div>
+                            </td>
+                        </tr>
+                    `;
+                }).join('');
+            }
+            
+            document.getElementById('pagination-info').textContent = 
+                `Showing ${((currentPage - 1) * 10) + 1}-${Math.min(currentPage * 10, totalItems)} of ${totalItems} rules`;
+            
+            document.getElementById('prev-btn').disabled = currentPage <= 1;
+            document.getElementById('next-btn').disabled = currentPage >= totalPages;
+            
+        } catch (e) {
+            console.error('Error loading rules:', e);
+        }
+    }
+    
+    function prevPage() {
+        if (currentPage > 1) {
+            currentPage--;
+            loadRules();
+        }
+    }
+    
+    function nextPage() {
+        if (currentPage < totalPages) {
+            currentPage++;
+            loadRules();
+        }
+    }
+    
+    async function toggleRule(id, enable) {
+        try {
+            await fetch(`/api/v1/health-rules/${id}/${enable ? 'enable' : 'disable'}`, { method: 'POST' });
+            loadRules();
+        } catch (e) {
+            console.error('Error toggling rule:', e);
+        }
+    }
+    
+    async function deleteRule(id) {
+        if (!confirm('Are you sure you want to delete this health rule?')) return;
+        
+        try {
+            await fetch(`/api/v1/health-rules/${id}`, { method: 'DELETE' });
+            loadRules();
+        } catch (e) {
+            console.error('Error deleting rule:', e);
+        }
+    }
+    
+    loadRules();
+    
+    document.getElementById('search').addEventListener('keyup', function(e) {
+        if (e.key === 'Enter') {
+            currentPage = 1;
+            loadRules();
+        }
+    });
+</script>
+{% endblock %}

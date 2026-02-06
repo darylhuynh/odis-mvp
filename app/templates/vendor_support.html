@@ -1,0 +1,482 @@
+{% extends "base.html" %}
+
+{% block title %}ODIS - Vendor & NOS Support{% endblock %}
+
+{% block head %}
+<style>
+    .vendor-card {
+        transition: all 0.2s ease;
+    }
+    .vendor-card:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 8px 25px rgba(0,0,0,0.1);
+    }
+    .vendor-logo {
+        width: 60px;
+        height: 60px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 24px;
+        font-weight: bold;
+        border-radius: 12px;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="space-y-6">
+    <!-- Header -->
+    <div class="bg-gradient-to-r from-teal-600 via-cyan-600 to-blue-600 rounded-xl p-6 text-white">
+        <div class="flex items-center justify-between">
+            <div class="flex items-center space-x-4">
+                <div class="w-14 h-14 bg-white/20 rounded-xl flex items-center justify-center backdrop-blur">
+                    <svg class="w-8 h-8 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10"/>
+                    </svg>
+                </div>
+                <div>
+                    <h1 class="text-2xl font-bold">Vendor & NOS Support</h1>
+                    <p class="text-white/80">Multi-vendor intelligence for heterogeneous network environments</p>
+                </div>
+            </div>
+            <button onclick="openAddVendorModal()" class="px-4 py-2 bg-white text-teal-600 font-medium rounded-lg hover:bg-gray-100 transition-colors">
+                + Add Vendor Profile
+            </button>
+        </div>
+    </div>
+
+    <!-- Quick Stats -->
+    <div class="grid grid-cols-4 gap-4">
+        <div class="bg-white rounded-xl p-4 shadow-sm border border-gray-100">
+            <div class="flex items-center justify-between">
+                <div>
+                    <p class="text-gray-500 text-sm">Supported Vendors</p>
+                    <p class="text-2xl font-bold text-gray-800">8</p>
+                </div>
+                <div class="w-10 h-10 bg-teal-100 rounded-lg flex items-center justify-center">
+                    <svg class="w-5 h-5 text-teal-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"/>
+                    </svg>
+                </div>
+            </div>
+        </div>
+        <div class="bg-white rounded-xl p-4 shadow-sm border border-gray-100">
+            <div class="flex items-center justify-between">
+                <div>
+                    <p class="text-gray-500 text-sm">NOS Platforms</p>
+                    <p class="text-2xl font-bold text-gray-800">12</p>
+                </div>
+                <div class="w-10 h-10 bg-blue-100 rounded-lg flex items-center justify-center">
+                    <svg class="w-5 h-5 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 3v2m6-2v2M9 19v2m6-2v2M5 9H3m2 6H3m18-6h-2m2 6h-2M7 19h10a2 2 0 002-2V7a2 2 0 00-2-2H7a2 2 0 00-2 2v10a2 2 0 002 2zM9 9h6v6H9V9z"/>
+                    </svg>
+                </div>
+            </div>
+        </div>
+        <div class="bg-white rounded-xl p-4 shadow-sm border border-gray-100">
+            <div class="flex items-center justify-between">
+                <div>
+                    <p class="text-gray-500 text-sm">Vendor-Specific Rules</p>
+                    <p class="text-2xl font-bold text-gray-800">156</p>
+                </div>
+                <div class="w-10 h-10 bg-purple-100 rounded-lg flex items-center justify-center">
+                    <svg class="w-5 h-5 text-purple-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"/>
+                    </svg>
+                </div>
+            </div>
+        </div>
+        <div class="bg-white rounded-xl p-4 shadow-sm border border-gray-100">
+            <div class="flex items-center justify-between">
+                <div>
+                    <p class="text-gray-500 text-sm">3rd Party Parsers</p>
+                    <p class="text-2xl font-bold text-gray-800">28</p>
+                </div>
+                <div class="w-10 h-10 bg-orange-100 rounded-lg flex items-center justify-center">
+                    <svg class="w-5 h-5 text-orange-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 20l4-16m4 4l4 4-4 4M6 16l-4-4 4-4"/>
+                    </svg>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Vendor Grid -->
+    <div class="bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden">
+        <div class="bg-gray-50 px-6 py-4 border-b border-gray-100">
+            <div class="flex items-center justify-between">
+                <h2 class="text-lg font-semibold text-gray-800">Supported Vendors & Platforms</h2>
+                <div class="flex items-center space-x-2">
+                    <span class="text-sm text-gray-500">Filter:</span>
+                    <select class="border border-gray-200 rounded-lg px-3 py-1.5 text-sm focus:ring-2 focus:ring-teal-500">
+                        <option value="all">All Vendors</option>
+                        <option value="cisco">Cisco</option>
+                        <option value="third-party">Third Party</option>
+                        <option value="open-source">Open Source</option>
+                    </select>
+                </div>
+            </div>
+        </div>
+        <div class="p-6 grid grid-cols-4 gap-4">
+            <!-- Cisco -->
+            <div class="vendor-card border border-gray-200 rounded-xl p-5 hover:border-cisco-blue">
+                <div class="flex items-center space-x-4 mb-4">
+                    <div class="vendor-logo bg-gradient-to-br from-cisco-blue to-cyan-500 text-white">C</div>
+                    <div>
+                        <h3 class="font-semibold text-gray-800">Cisco</h3>
+                        <p class="text-xs text-gray-500">Primary Vendor</p>
+                    </div>
+                </div>
+                <div class="space-y-2 text-sm">
+                    <div class="flex justify-between">
+                        <span class="text-gray-600">IOS-XE</span>
+                        <span class="text-green-600 font-medium">42 rules</span>
+                    </div>
+                    <div class="flex justify-between">
+                        <span class="text-gray-600">IOS-XR</span>
+                        <span class="text-green-600 font-medium">38 rules</span>
+                    </div>
+                    <div class="flex justify-between">
+                        <span class="text-gray-600">NX-OS</span>
+                        <span class="text-green-600 font-medium">31 rules</span>
+                    </div>
+                </div>
+                <button class="mt-4 w-full text-center text-sm text-cisco-blue font-medium hover:underline">
+                    View Details →
+                </button>
+            </div>
+
+            <!-- SONiC -->
+            <div class="vendor-card border border-gray-200 rounded-xl p-5 hover:border-purple-500">
+                <div class="flex items-center space-x-4 mb-4">
+                    <div class="vendor-logo bg-gradient-to-br from-purple-500 to-indigo-600 text-white">S</div>
+                    <div>
+                        <h3 class="font-semibold text-gray-800">SONiC</h3>
+                        <p class="text-xs text-gray-500">Open Source NOS</p>
+                    </div>
+                </div>
+                <div class="space-y-2 text-sm">
+                    <div class="flex justify-between">
+                        <span class="text-gray-600">Community</span>
+                        <span class="text-green-600 font-medium">15 rules</span>
+                    </div>
+                    <div class="flex justify-between">
+                        <span class="text-gray-600">Enterprise</span>
+                        <span class="text-green-600 font-medium">12 rules</span>
+                    </div>
+                    <div class="flex justify-between">
+                        <span class="text-gray-600">SAI SDK</span>
+                        <span class="text-blue-600 font-medium">8 parsers</span>
+                    </div>
+                </div>
+                <button class="mt-4 w-full text-center text-sm text-purple-600 font-medium hover:underline">
+                    View Details →
+                </button>
+            </div>
+
+            <!-- Juniper -->
+            <div class="vendor-card border border-gray-200 rounded-xl p-5 hover:border-green-500">
+                <div class="flex items-center space-x-4 mb-4">
+                    <div class="vendor-logo bg-gradient-to-br from-green-500 to-teal-600 text-white">J</div>
+                    <div>
+                        <h3 class="font-semibold text-gray-800">Juniper</h3>
+                        <p class="text-xs text-gray-500">Third Party</p>
+                    </div>
+                </div>
+                <div class="space-y-2 text-sm">
+                    <div class="flex justify-between">
+                        <span class="text-gray-600">Junos</span>
+                        <span class="text-green-600 font-medium">18 rules</span>
+                    </div>
+                    <div class="flex justify-between">
+                        <span class="text-gray-600">Junos EVO</span>
+                        <span class="text-yellow-600 font-medium">6 rules</span>
+                    </div>
+                </div>
+                <button class="mt-4 w-full text-center text-sm text-green-600 font-medium hover:underline">
+                    View Details →
+                </button>
+            </div>
+
+            <!-- Arista -->
+            <div class="vendor-card border border-gray-200 rounded-xl p-5 hover:border-blue-500">
+                <div class="flex items-center space-x-4 mb-4">
+                    <div class="vendor-logo bg-gradient-to-br from-blue-600 to-blue-800 text-white">A</div>
+                    <div>
+                        <h3 class="font-semibold text-gray-800">Arista</h3>
+                        <p class="text-xs text-gray-500">Third Party</p>
+                    </div>
+                </div>
+                <div class="space-y-2 text-sm">
+                    <div class="flex justify-between">
+                        <span class="text-gray-600">EOS</span>
+                        <span class="text-green-600 font-medium">14 rules</span>
+                    </div>
+                    <div class="flex justify-between">
+                        <span class="text-gray-600">CloudVision</span>
+                        <span class="text-yellow-600 font-medium">4 rules</span>
+                    </div>
+                </div>
+                <button class="mt-4 w-full text-center text-sm text-blue-600 font-medium hover:underline">
+                    View Details →
+                </button>
+            </div>
+
+            <!-- Nokia -->
+            <div class="vendor-card border border-gray-200 rounded-xl p-5 hover:border-blue-400">
+                <div class="flex items-center space-x-4 mb-4">
+                    <div class="vendor-logo bg-gradient-to-br from-blue-400 to-blue-600 text-white">N</div>
+                    <div>
+                        <h3 class="font-semibold text-gray-800">Nokia</h3>
+                        <p class="text-xs text-gray-500">Third Party</p>
+                    </div>
+                </div>
+                <div class="space-y-2 text-sm">
+                    <div class="flex justify-between">
+                        <span class="text-gray-600">SR OS</span>
+                        <span class="text-green-600 font-medium">10 rules</span>
+                    </div>
+                    <div class="flex justify-between">
+                        <span class="text-gray-600">SR Linux</span>
+                        <span class="text-yellow-600 font-medium">5 rules</span>
+                    </div>
+                </div>
+                <button class="mt-4 w-full text-center text-sm text-blue-500 font-medium hover:underline">
+                    View Details →
+                </button>
+            </div>
+
+            <!-- Huawei -->
+            <div class="vendor-card border border-gray-200 rounded-xl p-5 hover:border-red-500">
+                <div class="flex items-center space-x-4 mb-4">
+                    <div class="vendor-logo bg-gradient-to-br from-red-500 to-red-700 text-white">H</div>
+                    <div>
+                        <h3 class="font-semibold text-gray-800">Huawei</h3>
+                        <p class="text-xs text-gray-500">Third Party</p>
+                    </div>
+                </div>
+                <div class="space-y-2 text-sm">
+                    <div class="flex justify-between">
+                        <span class="text-gray-600">VRP</span>
+                        <span class="text-green-600 font-medium">8 rules</span>
+                    </div>
+                    <div class="flex justify-between">
+                        <span class="text-gray-600">CloudEngine</span>
+                        <span class="text-yellow-600 font-medium">4 rules</span>
+                    </div>
+                </div>
+                <button class="mt-4 w-full text-center text-sm text-red-600 font-medium hover:underline">
+                    View Details →
+                </button>
+            </div>
+
+            <!-- Linux -->
+            <div class="vendor-card border border-gray-200 rounded-xl p-5 hover:border-orange-500">
+                <div class="flex items-center space-x-4 mb-4">
+                    <div class="vendor-logo bg-gradient-to-br from-orange-500 to-yellow-500 text-white">L</div>
+                    <div>
+                        <h3 class="font-semibold text-gray-800">Linux</h3>
+                        <p class="text-xs text-gray-500">Open Source</p>
+                    </div>
+                </div>
+                <div class="space-y-2 text-sm">
+                    <div class="flex justify-between">
+                        <span class="text-gray-600">FRRouting</span>
+                        <span class="text-green-600 font-medium">12 rules</span>
+                    </div>
+                    <div class="flex justify-between">
+                        <span class="text-gray-600">Cumulus</span>
+                        <span class="text-green-600 font-medium">8 rules</span>
+                    </div>
+                </div>
+                <button class="mt-4 w-full text-center text-sm text-orange-600 font-medium hover:underline">
+                    View Details →
+                </button>
+            </div>
+
+            <!-- Custom -->
+            <div class="vendor-card border-2 border-dashed border-gray-300 rounded-xl p-5 hover:border-gray-400 flex flex-col items-center justify-center cursor-pointer" onclick="openAddVendorModal()">
+                <div class="w-12 h-12 bg-gray-100 rounded-full flex items-center justify-center mb-3">
+                    <svg class="w-6 h-6 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6v6m0 0v6m0-6h6m-6 0H6"/>
+                    </svg>
+                </div>
+                <p class="text-gray-500 text-sm font-medium">Add Custom Vendor</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Data Collection for Third-Party -->
+    <div class="grid grid-cols-2 gap-6">
+        <div class="bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden">
+            <div class="bg-gray-50 px-6 py-4 border-b border-gray-100">
+                <h2 class="text-lg font-semibold text-gray-800">Third-Party Data Collection</h2>
+            </div>
+            <div class="p-6 space-y-4">
+                <p class="text-gray-600 text-sm">
+                    ODIS supports data collection from third-party network operating systems, including disaggregated data such as SAI SDK logs for SONiC environments.
+                </p>
+                <div class="border border-gray-200 rounded-lg p-4">
+                    <h4 class="font-medium text-gray-800 mb-3">Supported Collection Methods</h4>
+                    <div class="space-y-2">
+                        <div class="flex items-center space-x-3">
+                            <svg class="w-5 h-5 text-green-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/>
+                            </svg>
+                            <span class="text-sm text-gray-700">CLI Command Execution (SSH/NETCONF)</span>
+                        </div>
+                        <div class="flex items-center space-x-3">
+                            <svg class="w-5 h-5 text-green-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/>
+                            </svg>
+                            <span class="text-sm text-gray-700">gNMI/gNOI Telemetry</span>
+                        </div>
+                        <div class="flex items-center space-x-3">
+                            <svg class="w-5 h-5 text-green-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/>
+                            </svg>
+                            <span class="text-sm text-gray-700">SNMP Polling</span>
+                        </div>
+                        <div class="flex items-center space-x-3">
+                            <svg class="w-5 h-5 text-green-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/>
+                            </svg>
+                            <span class="text-sm text-gray-700">SAI SDK Log Collection (SONiC)</span>
+                        </div>
+                        <div class="flex items-center space-x-3">
+                            <svg class="w-5 h-5 text-green-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/>
+                            </svg>
+                            <span class="text-sm text-gray-700">REST API Integration</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden">
+            <div class="bg-gray-50 px-6 py-4 border-b border-gray-100">
+                <h2 class="text-lg font-semibold text-gray-800">Custom Parser Development</h2>
+            </div>
+            <div class="p-6">
+                <p class="text-gray-600 text-sm mb-4">
+                    The IC Workbench allows you to develop custom parsers for third-party NOS output. Parsers are version-controlled and can be shared across deployments.
+                </p>
+                <pre class="bg-gray-900 text-gray-100 p-4 rounded-lg text-sm overflow-x-auto"><code># Example SONiC SAI Parser
+{
+  "parser_id": "sonic_sai_port_stats",
+  "vendor": "SONiC",
+  "platform": "Community",
+  "command": "show sai counters port",
+  "patterns": [
+    {
+      "name": "rx_packets",
+      "regex": "SAI_PORT_STAT_IF_IN_UCAST_PKTS\\s+(\\d+)",
+      "type": "counter"
+    },
+    {
+      "name": "tx_packets", 
+      "regex": "SAI_PORT_STAT_IF_OUT_UCAST_PKTS\\s+(\\d+)",
+      "type": "counter"
+    }
+  ]
+}</code></pre>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Add Vendor Modal -->
+<div id="add-vendor-modal" class="fixed inset-0 bg-black/50 flex items-center justify-center z-50 hidden">
+    <div class="bg-white rounded-xl shadow-2xl w-full max-w-lg mx-4">
+        <div class="px-6 py-4 border-b border-gray-100 flex items-center justify-between">
+            <h3 class="text-lg font-semibold text-gray-800">Add Vendor Profile</h3>
+            <button onclick="closeAddVendorModal()" class="text-gray-400 hover:text-gray-600">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
+                </svg>
+            </button>
+        </div>
+        <div class="p-6 space-y-4">
+            <div>
+                <label class="block text-sm font-medium text-gray-700 mb-2">Vendor Name</label>
+                <input type="text" id="vendor-name" placeholder="e.g., Arista, Dell, etc." 
+                    class="w-full px-4 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-teal-500 focus:border-transparent">
+            </div>
+            <div>
+                <label class="block text-sm font-medium text-gray-700 mb-2">NOS Platform</label>
+                <input type="text" id="vendor-nos" placeholder="e.g., EOS, SONiC Enterprise" 
+                    class="w-full px-4 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-teal-500 focus:border-transparent">
+            </div>
+            <div>
+                <label class="block text-sm font-medium text-gray-700 mb-2">Category</label>
+                <select id="vendor-category" class="w-full px-4 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-teal-500 focus:border-transparent">
+                    <option value="third-party">Third Party</option>
+                    <option value="open-source">Open Source</option>
+                    <option value="custom">Custom</option>
+                </select>
+            </div>
+            <div>
+                <label class="block text-sm font-medium text-gray-700 mb-2">Collection Method</label>
+                <div class="space-y-2">
+                    <label class="flex items-center space-x-3">
+                        <input type="checkbox" checked class="rounded text-teal-500">
+                        <span class="text-sm text-gray-700">SSH CLI Collection</span>
+                    </label>
+                    <label class="flex items-center space-x-3">
+                        <input type="checkbox" class="rounded text-teal-500">
+                        <span class="text-sm text-gray-700">NETCONF</span>
+                    </label>
+                    <label class="flex items-center space-x-3">
+                        <input type="checkbox" class="rounded text-teal-500">
+                        <span class="text-sm text-gray-700">gNMI Telemetry</span>
+                    </label>
+                    <label class="flex items-center space-x-3">
+                        <input type="checkbox" class="rounded text-teal-500">
+                        <span class="text-sm text-gray-700">REST API</span>
+                    </label>
+                </div>
+            </div>
+        </div>
+        <div class="px-6 py-4 bg-gray-50 rounded-b-xl flex justify-end space-x-3">
+            <button onclick="closeAddVendorModal()" class="px-4 py-2 text-gray-600 hover:text-gray-800 font-medium transition-colors">
+                Cancel
+            </button>
+            <button onclick="addVendor()" class="px-4 py-2 bg-teal-600 text-white font-medium rounded-lg hover:bg-teal-700 transition-colors">
+                Add Vendor
+            </button>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    function openAddVendorModal() {
+        document.getElementById('add-vendor-modal').classList.remove('hidden');
+    }
+    
+    function closeAddVendorModal() {
+        document.getElementById('add-vendor-modal').classList.add('hidden');
+    }
+    
+    function addVendor() {
+        const name = document.getElementById('vendor-name').value;
+        if (!name) {
+            alert('Please enter a vendor name');
+            return;
+        }
+        closeAddVendorModal();
+        showNotification('Vendor "' + name + '" added successfully!');
+    }
+    
+    function showNotification(message) {
+        const notification = document.createElement('div');
+        notification.className = 'fixed bottom-4 right-4 bg-gray-800 text-white px-6 py-3 rounded-lg shadow-lg z-50';
+        notification.textContent = message;
+        document.body.appendChild(notification);
+        setTimeout(() => notification.remove(), 3000);
+    }
+</script>
+{% endblock %}

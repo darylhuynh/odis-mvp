@@ -1,0 +1,343 @@
+{% extends "base.html" %}
+
+{% block title %}{{ 'Edit' if mode == 'edit' else 'New' }} Health Check Rule - ODIS{% endblock %}
+
+{% block content %}
+<div class="max-w-4xl mx-auto space-y-6">
+    <!-- Header -->
+    <div class="flex items-center justify-between">
+        <div>
+            <h1 class="text-2xl font-bold text-gray-800">{{ 'Edit' if mode == 'edit' else 'New' }} Health Check Rule</h1>
+            <p class="text-gray-500">Define conditions and actions for health monitoring</p>
+        </div>
+        <a href="/health-check-rules" class="text-gray-500 hover:text-gray-700">
+            <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
+            </svg>
+        </a>
+    </div>
+    
+    <form id="rule-form" class="space-y-6">
+        <!-- Basic Info -->
+        <div class="bg-white rounded-xl shadow-sm p-6 border border-gray-100">
+            <h2 class="text-lg font-semibold text-gray-800 mb-4">Basic Information</h2>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Rule ID *</label>
+                    <input type="text" id="rule_id" required placeholder="e.g., 4000003" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-cisco-blue focus:border-transparent">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Name *</label>
+                    <input type="text" id="name" required placeholder="e.g., MEMORY_HEALTH_CHECK" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-cisco-blue focus:border-transparent">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Version</label>
+                    <input type="text" id="version" value="1.0.0" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-cisco-blue focus:border-transparent">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Severity *</label>
+                    <select id="severity" required class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-cisco-blue focus:border-transparent">
+                        <option value="CRITICAL">Critical</option>
+                        <option value="MAJOR">Major</option>
+                        <option value="WARNING">Warning</option>
+                        <option value="INFO">Info</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Category *</label>
+                    <select id="category" required class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-cisco-blue focus:border-transparent">
+                        <option value="hardware">Hardware</option>
+                        <option value="software">Software</option>
+                        <option value="routing">Routing</option>
+                        <option value="interface">Interface</option>
+                        <option value="security">Security</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Component *</label>
+                    <input type="text" id="component" required placeholder="e.g., MEMORY, CPU" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-cisco-blue focus:border-transparent">
+                </div>
+            </div>
+            <div class="mt-4">
+                <label class="block text-sm font-medium text-gray-700 mb-1">Description *</label>
+                <textarea id="description" required rows="3" placeholder="Describe what this rule checks..." class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-cisco-blue focus:border-transparent"></textarea>
+            </div>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mt-4">
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Required Diagnostic Collections</label>
+                    <input type="text" id="requires_collections" placeholder="MEMORY_DIAGNOSTICS (comma-separated)" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-cisco-blue focus:border-transparent">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Required Parsers</label>
+                    <input type="text" id="requires_parsers" placeholder="PARSE_MEMORY (comma-separated)" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-cisco-blue focus:border-transparent">
+                </div>
+            </div>
+        </div>
+        
+        <!-- Conditions -->
+        <div class="bg-white rounded-xl shadow-sm p-6 border border-gray-100">
+            <div class="flex items-center justify-between mb-4">
+                <h2 class="text-lg font-semibold text-gray-800">Conditions</h2>
+                <button type="button" onclick="addCondition()" class="inline-flex items-center px-3 py-1 bg-cisco-blue text-white text-sm rounded-lg hover:bg-cisco-dark">
+                    <svg class="w-4 h-4 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg>
+                    Add Condition
+                </button>
+            </div>
+            <div id="conditions-container" class="space-y-4">
+                <!-- Conditions will be added here -->
+            </div>
+        </div>
+        
+        <!-- Actions -->
+        <div class="bg-white rounded-xl shadow-sm p-6 border border-gray-100">
+            <div class="flex items-center justify-between mb-4">
+                <h2 class="text-lg font-semibold text-gray-800">Actions</h2>
+                <button type="button" onclick="addAction()" class="inline-flex items-center px-3 py-1 bg-cisco-blue text-white text-sm rounded-lg hover:bg-cisco-dark">
+                    <svg class="w-4 h-4 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg>
+                    Add Action
+                </button>
+            </div>
+            <div id="actions-container" class="space-y-4">
+                <!-- Actions will be added here -->
+            </div>
+        </div>
+        
+        <!-- Tags -->
+        <div class="bg-white rounded-xl shadow-sm p-6 border border-gray-100">
+            <h2 class="text-lg font-semibold text-gray-800 mb-4">Tags</h2>
+            <input type="text" id="tags" placeholder="memory, health-check (comma-separated)" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-cisco-blue focus:border-transparent">
+        </div>
+        
+        <!-- Form Actions -->
+        <div class="flex justify-end space-x-4">
+            <a href="/health-check-rules" class="px-6 py-2 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50">Cancel</a>
+            <button type="submit" class="px-6 py-2 bg-cisco-blue text-white rounded-lg hover:bg-cisco-dark">Save Rule</button>
+        </div>
+    </form>
+</div>
+
+{% endblock %}
+
+{% block scripts %}
+<script>
+    let conditionCount = 0;
+    let actionCount = 0;
+    
+    function addCondition() {
+        const container = document.getElementById('conditions-container');
+        const idx = conditionCount++;
+        
+        const html = `
+        <div class="bg-gray-50 rounded-lg p-4 border border-gray-200" id="condition-item-${idx}">
+            <div class="flex justify-between items-start mb-3">
+                <h4 class="font-medium text-gray-700">Condition #${idx + 1}</h4>
+                <button type="button" onclick="removeCondition(${idx})" class="text-red-500 hover:text-red-700">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+                </button>
+            </div>
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+                <div>
+                    <label class="block text-xs font-medium text-gray-600 mb-1">Condition ID *</label>
+                    <input type="text" name="cond_id_${idx}" required placeholder="e.g., memory_high" class="w-full px-2 py-1.5 text-sm border border-gray-300 rounded">
+                </div>
+                <div class="md:col-span-2">
+                    <label class="block text-xs font-medium text-gray-600 mb-1">Name *</label>
+                    <input type="text" name="cond_name_${idx}" required placeholder="e.g., Memory Usage High" class="w-full px-2 py-1.5 text-sm border border-gray-300 rounded">
+                </div>
+                <div>
+                    <label class="block text-xs font-medium text-gray-600 mb-1">Type</label>
+                    <select name="cond_type_${idx}" class="w-full px-2 py-1.5 text-sm border border-gray-300 rounded">
+                        <option value="threshold">Threshold</option>
+                        <option value="range">Range</option>
+                        <option value="pattern">Pattern</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-xs font-medium text-gray-600 mb-1">Field</label>
+                    <input type="text" name="cond_field_${idx}" placeholder="e.g., memory_percent" class="w-full px-2 py-1.5 text-sm border border-gray-300 rounded">
+                </div>
+                <div>
+                    <label class="block text-xs font-medium text-gray-600 mb-1">Operator / Value</label>
+                    <div class="flex gap-1">
+                        <select name="cond_op_${idx}" class="w-16 px-1 py-1.5 text-sm border border-gray-300 rounded">
+                            <option value="gt">&gt;</option>
+                            <option value="gte">&gt;=</option>
+                            <option value="lt">&lt;</option>
+                            <option value="lte">&lt;=</option>
+                            <option value="eq">=</option>
+                        </select>
+                        <input type="text" name="cond_value_${idx}" placeholder="90" class="flex-1 px-2 py-1.5 text-sm border border-gray-300 rounded">
+                    </div>
+                </div>
+                <div class="md:col-span-3">
+                    <label class="block text-xs font-medium text-gray-600 mb-1">Description</label>
+                    <input type="text" name="cond_desc_${idx}" placeholder="Checks if memory usage exceeds threshold" class="w-full px-2 py-1.5 text-sm border border-gray-300 rounded">
+                </div>
+                <div>
+                    <label class="block text-xs font-medium text-gray-600 mb-1">Healthy Message</label>
+                    <input type="text" name="cond_healthy_${idx}" placeholder="Memory is within range" class="w-full px-2 py-1.5 text-sm border border-gray-300 rounded">
+                </div>
+                <div class="md:col-span-2">
+                    <label class="block text-xs font-medium text-gray-600 mb-1">Unhealthy Message</label>
+                    <input type="text" name="cond_unhealthy_${idx}" placeholder="Memory usage is high" class="w-full px-2 py-1.5 text-sm border border-gray-300 rounded">
+                </div>
+            </div>
+        </div>
+        `;
+        container.insertAdjacentHTML('beforeend', html);
+    }
+    
+    function removeCondition(idx) {
+        document.getElementById(`condition-item-${idx}`).remove();
+    }
+    
+    function addAction() {
+        const container = document.getElementById('actions-container');
+        const idx = actionCount++;
+        
+        const html = `
+        <div class="bg-gray-50 rounded-lg p-4 border border-gray-200" id="action-item-${idx}">
+            <div class="flex justify-between items-start mb-3">
+                <h4 class="font-medium text-gray-700">Action #${idx + 1}</h4>
+                <button type="button" onclick="removeAction(${idx})" class="text-red-500 hover:text-red-700">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+                </button>
+            </div>
+            <div class="grid grid-cols-1 md:grid-cols-4 gap-3">
+                <div>
+                    <label class="block text-xs font-medium text-gray-600 mb-1">Trigger Condition *</label>
+                    <input type="text" name="act_trigger_${idx}" required placeholder="e.g., memory_high" class="w-full px-2 py-1.5 text-sm border border-gray-300 rounded">
+                </div>
+                <div>
+                    <label class="block text-xs font-medium text-gray-600 mb-1">Type *</label>
+                    <select name="act_type_${idx}" class="w-full px-2 py-1.5 text-sm border border-gray-300 rounded">
+                        <option value="alert">Alert</option>
+                        <option value="escalate">Escalate</option>
+                        <option value="remediate">Remediate</option>
+                        <option value="collect_more">Collect More</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-xs font-medium text-gray-600 mb-1">Priority</label>
+                    <select name="act_priority_${idx}" class="w-full px-2 py-1.5 text-sm border border-gray-300 rounded">
+                        <option value="immediate">Immediate</option>
+                        <option value="scheduled">Scheduled</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-xs font-medium text-gray-600 mb-1">Severity</label>
+                    <select name="act_severity_${idx}" class="w-full px-2 py-1.5 text-sm border border-gray-300 rounded">
+                        <option value="CRITICAL">Critical</option>
+                        <option value="MAJOR">Major</option>
+                        <option value="WARNING">Warning</option>
+                        <option value="INFO">Info</option>
+                    </select>
+                </div>
+                <div class="md:col-span-4">
+                    <label class="block text-xs font-medium text-gray-600 mb-1">Message</label>
+                    <input type="text" name="act_message_${idx}" placeholder="Memory usage critical: {{ memory_percent }}%" class="w-full px-2 py-1.5 text-sm border border-gray-300 rounded">
+                </div>
+            </div>
+        </div>
+        `;
+        container.insertAdjacentHTML('beforeend', html);
+    }
+    
+    function removeAction(idx) {
+        document.getElementById(`action-item-${idx}`).remove();
+    }
+    
+    document.getElementById('rule-form').addEventListener('submit', async function(e) {
+        e.preventDefault();
+        
+        // Gather conditions
+        const conditions = [];
+        document.querySelectorAll('[id^="condition-item-"]').forEach((item) => {
+            const idx = item.id.split('-').pop();
+            const type = document.querySelector(`[name="cond_type_${idx}"]`)?.value || 'threshold';
+            const cond = {
+                id: document.querySelector(`[name="cond_id_${idx}"]`)?.value || '',
+                name: document.querySelector(`[name="cond_name_${idx}"]`)?.value || '',
+                description: document.querySelector(`[name="cond_desc_${idx}"]`)?.value || '',
+                eval: { type: type },
+                result: {
+                    healthy: document.querySelector(`[name="cond_healthy_${idx}"]`)?.value || '',
+                    unhealthy: document.querySelector(`[name="cond_unhealthy_${idx}"]`)?.value || ''
+                }
+            };
+            if (type === 'threshold') {
+                cond.eval.threshold = {
+                    field: document.querySelector(`[name="cond_field_${idx}"]`)?.value || '',
+                    operator: document.querySelector(`[name="cond_op_${idx}"]`)?.value || 'gt',
+                    value: parseFloat(document.querySelector(`[name="cond_value_${idx}"]`)?.value) || 0
+                };
+            }
+            if (cond.id) conditions.push(cond);
+        });
+        
+        // Gather actions
+        const actions = [];
+        document.querySelectorAll('[id^="action-item-"]').forEach((item) => {
+            const idx = item.id.split('-').pop();
+            const type = document.querySelector(`[name="act_type_${idx}"]`)?.value || 'alert';
+            const action = {
+                trigger: document.querySelector(`[name="act_trigger_${idx}"]`)?.value || '',
+                type: type,
+                priority: document.querySelector(`[name="act_priority_${idx}"]`)?.value || 'immediate'
+            };
+            if (type === 'alert') {
+                action.alert = {
+                    severity: document.querySelector(`[name="act_severity_${idx}"]`)?.value || 'WARNING',
+                    message: document.querySelector(`[name="act_message_${idx}"]`)?.value || ''
+                };
+            } else if (type === 'escalate') {
+                action.escalate = {
+                    type: 'tac_case',
+                    message: document.querySelector(`[name="act_message_${idx}"]`)?.value || ''
+                };
+            }
+            if (action.trigger) actions.push(action);
+        });
+        
+        const data = {
+            rule_id: document.getElementById('rule_id').value,
+            name: document.getElementById('name').value,
+            version: document.getElementById('version').value || '1.0.0',
+            description: document.getElementById('description').value,
+            category: document.getElementById('category').value,
+            component: document.getElementById('component').value,
+            severity: document.getElementById('severity').value,
+            requires: {
+                collection_lists: document.getElementById('requires_collections').value.split(',').map(s => s.trim()).filter(s => s),
+                parsers: document.getElementById('requires_parsers').value.split(',').map(s => s.trim()).filter(s => s)
+            },
+            conditions: conditions,
+            actions: actions,
+            tags: document.getElementById('tags').value.split(',').map(s => s.trim()).filter(s => s)
+        };
+        
+        try {
+            const url = '{{ "/api/v1/health-check-rules/" + (rule_id|string) if mode == "edit" else "/api/v1/health-check-rules/" }}';
+            const method = '{{ "PUT" if mode == "edit" else "POST" }}';
+            const res = await fetch(url, {
+                method: method,
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(data)
+            });
+            
+            if (res.ok) {
+                window.location.href = '/health-check-rules';
+            } else {
+                const err = await res.json();
+                alert('Error: ' + (err.detail || JSON.stringify(err)));
+            }
+        } catch (e) {
+            alert('Error saving: ' + e.message);
+        }
+    });
+    
+    // Add initial condition and action
+    addCondition();
+    addAction();
+</script>
+{% endblock %}

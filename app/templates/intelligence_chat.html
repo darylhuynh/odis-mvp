@@ -1,0 +1,469 @@
+{% extends "base.html" %}
+
+{% block title %}ODIS - Intelligence Assistant{% endblock %}
+
+{% block head %}
+<style>
+    .chat-container {
+        height: calc(100vh - 180px);
+        display: flex;
+        flex-direction: column;
+    }
+    .messages-area {
+        flex: 1;
+        overflow-y: auto;
+        scroll-behavior: smooth;
+    }
+    .typing-indicator span {
+        animation: blink 1.4s infinite both;
+    }
+    .typing-indicator span:nth-child(2) { animation-delay: 0.2s; }
+    .typing-indicator span:nth-child(3) { animation-delay: 0.4s; }
+    @keyframes blink {
+        0%, 60%, 100% { opacity: 0.3; }
+        30% { opacity: 1; }
+    }
+    .message-enter {
+        animation: slideIn 0.3s ease-out;
+    }
+    @keyframes slideIn {
+        from { opacity: 0; transform: translateY(10px); }
+        to { opacity: 1; transform: translateY(0); }
+    }
+    .suggestion-chip:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="chat-container">
+    <!-- Header -->
+    <div class="bg-gradient-to-r from-purple-600 via-cisco-blue to-cyan-500 rounded-xl p-6 text-white mb-6">
+        <div class="flex items-center justify-between">
+            <div class="flex items-center space-x-4">
+                <div class="w-14 h-14 bg-white/20 rounded-xl flex items-center justify-center backdrop-blur">
+                    <svg class="w-8 h-8 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.548.547A3.374 3.374 0 0014 18.469V19a2 2 0 11-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z"/>
+                    </svg>
+                </div>
+                <div>
+                    <h1 class="text-2xl font-bold">ODIS Intelligence Assistant</h1>
+                    <p class="text-white/80">Ask questions about faults, health rules, and remediation</p>
+                </div>
+            </div>
+            <div class="flex items-center space-x-3">
+                <div id="connection-status" class="flex items-center space-x-2 bg-white/20 px-4 py-2 rounded-full">
+                    <div class="w-2 h-2 bg-green-400 rounded-full animate-pulse"></div>
+                    <span class="text-sm">Connected</span>
+                </div>
+                <button onclick="openLLMConfigModal()" class="flex items-center space-x-2 bg-white/20 hover:bg-white/30 px-4 py-2 rounded-lg transition-colors">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/>
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/>
+                    </svg>
+                    <span class="text-sm" id="current-llm-provider">ODIS Intelligence</span>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Chat Area -->
+    <div class="flex-1 bg-white rounded-xl shadow-sm border border-gray-100 flex flex-col overflow-hidden">
+        <!-- Messages -->
+        <div id="messages" class="messages-area p-6 space-y-4">
+            <!-- Welcome Message -->
+            <div class="flex items-start space-x-3 message-enter">
+                <div class="w-10 h-10 bg-gradient-to-br from-purple-500 to-cisco-blue rounded-xl flex items-center justify-center flex-shrink-0">
+                    <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.548.547A3.374 3.374 0 0014 18.469V19a2 2 0 11-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z"/>
+                    </svg>
+                </div>
+                <div class="flex-1">
+                    <div class="bg-gray-50 rounded-2xl rounded-tl-sm p-4 max-w-3xl">
+                        <p class="text-gray-800 font-medium mb-3">Welcome to the ODIS Intelligence Assistant! 👋</p>
+                        <p class="text-gray-600 mb-4">I can help you with:</p>
+                        <ul class="text-gray-600 space-y-2 mb-4">
+                            <li class="flex items-center space-x-2">
+                                <svg class="w-4 h-4 text-red-500" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M8.257 3.099c.765-1.36 2.722-1.36 3.486 0l5.58 9.92c.75 1.334-.213 2.98-1.742 2.98H4.42c-1.53 0-2.493-1.646-1.743-2.98l5.58-9.92zM11 13a1 1 0 11-2 0 1 1 0 012 0zm-1-8a1 1 0 00-1 1v3a1 1 0 002 0V6a1 1 0 00-1-1z" clip-rule="evenodd"/></svg>
+                                <span><strong>Fault Signatures</strong> - Find and understand fault detection rules</span>
+                            </li>
+                            <li class="flex items-center space-x-2">
+                                <svg class="w-4 h-4 text-blue-500" fill="currentColor" viewBox="0 0 20 20"><path d="M9 2a1 1 0 000 2h2a1 1 0 100-2H9z"/><path fill-rule="evenodd" d="M4 5a2 2 0 012-2 3 3 0 003 3h2a3 3 0 003-3 2 2 0 012 2v11a2 2 0 01-2 2H6a2 2 0 01-2-2V5zm3 4a1 1 0 000 2h.01a1 1 0 100-2H7zm3 0a1 1 0 000 2h3a1 1 0 100-2h-3zm-3 4a1 1 0 100 2h.01a1 1 0 100-2H7zm3 0a1 1 0 100 2h3a1 1 0 100-2h-3z" clip-rule="evenodd"/></svg>
+                                <span><strong>Remediation Guides</strong> - Step-by-step troubleshooting</span>
+                            </li>
+                            <li class="flex items-center space-x-2">
+                                <svg class="w-4 h-4 text-green-500" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd"/></svg>
+                                <span><strong>Health Check Rules</strong> - Monitor thresholds and conditions</span>
+                            </li>
+                            <li class="flex items-center space-x-2">
+                                <svg class="w-4 h-4 text-purple-500" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M11.3 1.046A1 1 0 0112 2v5h4a1 1 0 01.82 1.573l-7 10A1 1 0 018 18v-5H4a1 1 0 01-.82-1.573l7-10a1 1 0 011.12-.38z" clip-rule="evenodd"/></svg>
+                                <span><strong>Real-time Analysis</strong> - Analyze syslogs and match faults</span>
+                            </li>
+                        </ul>
+                        <p class="text-gray-500 text-sm">Try one of the suggestions below or ask your own question!</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Suggestions -->
+        <div id="suggestions" class="px-6 py-4 border-t border-gray-100 bg-gray-50">
+            <p class="text-xs text-gray-500 mb-3 font-medium">SUGGESTED QUERIES</p>
+            <div class="flex flex-wrap gap-2">
+                <button onclick="sendSuggestion('What fault signatures do you have for PSU issues?')" 
+                    class="suggestion-chip px-4 py-2 bg-white border border-gray-200 rounded-full text-sm text-gray-700 hover:border-cisco-blue hover:text-cisco-blue transition-all">
+                    🔍 PSU fault signatures
+                </button>
+                <button onclick="sendSuggestion('How do I troubleshoot a fan tray thermal fault?')" 
+                    class="suggestion-chip px-4 py-2 bg-white border border-gray-200 rounded-full text-sm text-gray-700 hover:border-cisco-blue hover:text-cisco-blue transition-all">
+                    🛠️ Fan tray troubleshooting
+                </button>
+                <button onclick="sendSuggestion('Show me all CRITICAL severity signatures')" 
+                    class="suggestion-chip px-4 py-2 bg-white border border-gray-200 rounded-full text-sm text-gray-700 hover:border-cisco-blue hover:text-cisco-blue transition-all">
+                    🚨 Critical signatures
+                </button>
+                <button onclick="sendSuggestion('Analyze this syslog: PKT_INFRA-FM-2-FAULT_CRITICAL voltage alarm DECLARE 0/FT0')" 
+                    class="suggestion-chip px-4 py-2 bg-white border border-gray-200 rounded-full text-sm text-gray-700 hover:border-cisco-blue hover:text-cisco-blue transition-all">
+                    📋 Analyze a syslog
+                </button>
+                <button onclick="sendSuggestion('What health check rules monitor CPU utilization?')" 
+                    class="suggestion-chip px-4 py-2 bg-white border border-gray-200 rounded-full text-sm text-gray-700 hover:border-cisco-blue hover:text-cisco-blue transition-all">
+                    💓 CPU health rules
+                </button>
+            </div>
+        </div>
+
+        <!-- Input Area -->
+        <div class="p-4 border-t border-gray-100 bg-white">
+            <div class="flex items-center space-x-3">
+                <div class="flex-1 relative">
+                    <input type="text" id="user-input" 
+                        placeholder="Ask about faults, health rules, remediation..." 
+                        class="w-full px-5 py-4 bg-gray-50 border border-gray-200 rounded-xl text-gray-800 focus:ring-2 focus:ring-cisco-blue focus:border-transparent transition-all pr-12"
+                        onkeypress="if(event.key==='Enter') sendMessage()">
+                    <button onclick="clearChat()" class="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600" title="Clear chat">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/>
+                        </svg>
+                    </button>
+                </div>
+                <button onclick="sendMessage()" 
+                    class="px-6 py-4 bg-gradient-to-r from-purple-600 to-cisco-blue text-white font-medium rounded-xl hover:opacity-90 transition-opacity flex items-center space-x-2 shadow-lg shadow-cisco-blue/25">
+                    <span>Send</span>
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8"/>
+                    </svg>
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    let conversationHistory = [];
+    
+    function escapeHtml(text) {
+        const div = document.createElement('div');
+        div.textContent = text;
+        return div.innerHTML;
+    }
+    
+    function formatResponse(text) {
+        // Convert markdown-like formatting
+        return text
+            .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
+            .replace(/`([^`]+)`/g, '<code class="bg-gray-200 px-1 rounded text-sm">$1</code>')
+            .replace(/\n\n/g, '</p><p class="mt-2">')
+            .replace(/\n/g, '<br>')
+            .replace(/^- (.+)/gm, '<li class="ml-4">• $1</li>');
+    }
+    
+    function addMessage(content, isUser) {
+        const messagesDiv = document.getElementById('messages');
+        const messageHtml = isUser ? `
+            <div class="flex items-start space-x-3 justify-end message-enter">
+                <div class="flex-1 flex justify-end">
+                    <div class="bg-gradient-to-r from-cisco-blue to-purple-600 text-white rounded-2xl rounded-tr-sm p-4 max-w-2xl">
+                        <p>${escapeHtml(content)}</p>
+                    </div>
+                </div>
+                <div class="w-10 h-10 bg-cisco-dark rounded-xl flex items-center justify-center flex-shrink-0">
+                    <span class="text-white text-sm font-medium">You</span>
+                </div>
+            </div>
+        ` : `
+            <div class="flex items-start space-x-3 message-enter">
+                <div class="w-10 h-10 bg-gradient-to-br from-purple-500 to-cisco-blue rounded-xl flex items-center justify-center flex-shrink-0">
+                    <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.548.547A3.374 3.374 0 0014 18.469V19a2 2 0 11-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z"/>
+                    </svg>
+                </div>
+                <div class="flex-1">
+                    <div class="bg-gray-50 rounded-2xl rounded-tl-sm p-4 max-w-3xl">
+                        <div class="text-gray-800 prose prose-sm max-w-none">${formatResponse(content)}</div>
+                    </div>
+                </div>
+            </div>
+        `;
+        
+        messagesDiv.insertAdjacentHTML('beforeend', messageHtml);
+        messagesDiv.scrollTop = messagesDiv.scrollHeight;
+    }
+    
+    function addTypingIndicator() {
+        const messagesDiv = document.getElementById('messages');
+        messagesDiv.insertAdjacentHTML('beforeend', `
+            <div id="typing" class="flex items-start space-x-3 message-enter">
+                <div class="w-10 h-10 bg-gradient-to-br from-purple-500 to-cisco-blue rounded-xl flex items-center justify-center flex-shrink-0">
+                    <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.548.547A3.374 3.374 0 0014 18.469V19a2 2 0 11-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z"/>
+                    </svg>
+                </div>
+                <div class="bg-gray-50 rounded-2xl rounded-tl-sm p-4">
+                    <div class="typing-indicator flex space-x-1">
+                        <span class="w-2 h-2 bg-gray-400 rounded-full"></span>
+                        <span class="w-2 h-2 bg-gray-400 rounded-full"></span>
+                        <span class="w-2 h-2 bg-gray-400 rounded-full"></span>
+                    </div>
+                </div>
+            </div>
+        `);
+        messagesDiv.scrollTop = messagesDiv.scrollHeight;
+    }
+    
+    function removeTypingIndicator() {
+        document.getElementById('typing')?.remove();
+    }
+    
+    function sendSuggestion(text) {
+        document.getElementById('user-input').value = text;
+        sendMessage();
+    }
+    
+    async function sendMessage() {
+        const input = document.getElementById('user-input');
+        const message = input.value.trim();
+        if (!message) return;
+        
+        input.value = '';
+        addMessage(message, true);
+        addTypingIndicator();
+        
+        // Hide suggestions after first message
+        document.getElementById('suggestions').style.display = 'none';
+        
+        try {
+            const response = await fetch('/api/v1/chat/query', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    query: message,
+                    history: conversationHistory.slice(-6)
+                })
+            });
+            
+            removeTypingIndicator();
+            
+            if (response.ok) {
+                const data = await response.json();
+                addMessage(data.response, false);
+                conversationHistory.push({ role: 'user', content: message });
+                conversationHistory.push({ role: 'assistant', content: data.response });
+            } else {
+                addMessage('Sorry, I encountered an error processing your request. Please try again.', false);
+            }
+        } catch (error) {
+            removeTypingIndicator();
+            addMessage('Sorry, I could not connect to the intelligence service. Please check your connection.', false);
+        }
+    }
+    
+    function clearChat() {
+        const messagesDiv = document.getElementById('messages');
+        // Keep only the welcome message
+        const welcomeMsg = messagesDiv.querySelector('.message-enter');
+        messagesDiv.innerHTML = '';
+        if (welcomeMsg) messagesDiv.appendChild(welcomeMsg.cloneNode(true));
+        conversationHistory = [];
+        document.getElementById('suggestions').style.display = 'block';
+    }
+    
+    // LLM Configuration
+    let llmConfig = {
+        provider: 'odis',
+        model: 'local',
+        apiKey: '',
+        endpoint: ''
+    };
+    
+    function openLLMConfigModal() {
+        document.getElementById('llm-config-modal').classList.remove('hidden');
+    }
+    
+    function closeLLMConfigModal() {
+        document.getElementById('llm-config-modal').classList.add('hidden');
+    }
+    
+    function selectProvider(provider) {
+        llmConfig.provider = provider;
+        document.querySelectorAll('.provider-btn').forEach(btn => {
+            btn.classList.remove('ring-2', 'ring-cisco-blue', 'border-cisco-blue');
+            btn.classList.add('border-gray-200');
+        });
+        document.getElementById('provider-' + provider).classList.remove('border-gray-200');
+        document.getElementById('provider-' + provider).classList.add('ring-2', 'ring-cisco-blue', 'border-cisco-blue');
+        
+        // Show/hide API key field based on provider
+        const apiKeySection = document.getElementById('api-key-section');
+        const endpointSection = document.getElementById('endpoint-section');
+        if (provider === 'odis') {
+            apiKeySection.classList.add('hidden');
+            endpointSection.classList.add('hidden');
+        } else if (provider === 'ollama') {
+            apiKeySection.classList.add('hidden');
+            endpointSection.classList.remove('hidden');
+        } else {
+            apiKeySection.classList.remove('hidden');
+            endpointSection.classList.add('hidden');
+        }
+    }
+    
+    function saveLLMConfig() {
+        llmConfig.apiKey = document.getElementById('llm-api-key')?.value || '';
+        llmConfig.endpoint = document.getElementById('llm-endpoint')?.value || '';
+        llmConfig.model = document.getElementById('llm-model-select')?.value || 'default';
+        
+        const providerNames = {
+            'odis': 'ODIS Intelligence',
+            'openai': 'OpenAI GPT-4',
+            'anthropic': 'Claude',
+            'ollama': 'Ollama Local',
+            'azure': 'Azure OpenAI'
+        };
+        
+        document.getElementById('current-llm-provider').textContent = providerNames[llmConfig.provider] || 'ODIS Intelligence';
+        closeLLMConfigModal();
+        showNotification('LLM configuration saved!');
+    }
+    
+    function showNotification(message) {
+        const notification = document.createElement('div');
+        notification.className = 'fixed bottom-4 right-4 bg-gray-800 text-white px-6 py-3 rounded-lg shadow-lg z-50';
+        notification.textContent = message;
+        document.body.appendChild(notification);
+        setTimeout(() => notification.remove(), 3000);
+    }
+</script>
+
+<!-- LLM Configuration Modal -->
+<div id="llm-config-modal" class="fixed inset-0 bg-black/50 flex items-center justify-center z-50 hidden">
+    <div class="bg-white rounded-xl shadow-2xl w-full max-w-2xl mx-4">
+        <div class="px-6 py-4 border-b border-gray-100 flex items-center justify-between">
+            <div>
+                <h3 class="text-lg font-semibold text-gray-800">LLM Provider Configuration</h3>
+                <p class="text-sm text-gray-500">Connect your preferred AI model for conversational intelligence</p>
+            </div>
+            <button onclick="closeLLMConfigModal()" class="text-gray-400 hover:text-gray-600">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
+                </svg>
+            </button>
+        </div>
+        <div class="p-6 space-y-6">
+            <!-- Provider Selection -->
+            <div>
+                <label class="block text-sm font-medium text-gray-700 mb-3">Select Provider</label>
+                <div class="grid grid-cols-5 gap-3">
+                    <button id="provider-odis" onclick="selectProvider('odis')" class="provider-btn flex flex-col items-center p-4 border-2 rounded-xl transition-all ring-2 ring-cisco-blue border-cisco-blue">
+                        <div class="w-10 h-10 bg-gradient-to-br from-cisco-blue to-purple-600 rounded-lg flex items-center justify-center mb-2">
+                            <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.548.547A3.374 3.374 0 0014 18.469V19a2 2 0 11-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z"/>
+                            </svg>
+                        </div>
+                        <span class="text-xs font-medium text-gray-700">ODIS</span>
+                    </button>
+                    <button id="provider-openai" onclick="selectProvider('openai')" class="provider-btn flex flex-col items-center p-4 border-2 border-gray-200 rounded-xl hover:border-gray-300 transition-all">
+                        <div class="w-10 h-10 bg-black rounded-lg flex items-center justify-center mb-2">
+                            <span class="text-white text-lg font-bold">AI</span>
+                        </div>
+                        <span class="text-xs font-medium text-gray-700">OpenAI</span>
+                    </button>
+                    <button id="provider-anthropic" onclick="selectProvider('anthropic')" class="provider-btn flex flex-col items-center p-4 border-2 border-gray-200 rounded-xl hover:border-gray-300 transition-all">
+                        <div class="w-10 h-10 bg-orange-600 rounded-lg flex items-center justify-center mb-2">
+                            <span class="text-white text-lg font-bold">C</span>
+                        </div>
+                        <span class="text-xs font-medium text-gray-700">Claude</span>
+                    </button>
+                    <button id="provider-ollama" onclick="selectProvider('ollama')" class="provider-btn flex flex-col items-center p-4 border-2 border-gray-200 rounded-xl hover:border-gray-300 transition-all">
+                        <div class="w-10 h-10 bg-gray-700 rounded-lg flex items-center justify-center mb-2">
+                            <span class="text-white text-sm font-bold">OL</span>
+                        </div>
+                        <span class="text-xs font-medium text-gray-700">Ollama</span>
+                    </button>
+                    <button id="provider-azure" onclick="selectProvider('azure')" class="provider-btn flex flex-col items-center p-4 border-2 border-gray-200 rounded-xl hover:border-gray-300 transition-all">
+                        <div class="w-10 h-10 bg-blue-600 rounded-lg flex items-center justify-center mb-2">
+                            <span class="text-white text-lg font-bold">A</span>
+                        </div>
+                        <span class="text-xs font-medium text-gray-700">Azure</span>
+                    </button>
+                </div>
+            </div>
+            
+            <!-- Model Selection -->
+            <div>
+                <label class="block text-sm font-medium text-gray-700 mb-2">Model</label>
+                <select id="llm-model-select" class="w-full px-4 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-cisco-blue focus:border-transparent">
+                    <option value="default">ODIS Local Intelligence (Default)</option>
+                    <option value="gpt-4">GPT-4 Turbo</option>
+                    <option value="gpt-3.5">GPT-3.5 Turbo</option>
+                    <option value="claude-3">Claude 3 Opus</option>
+                    <option value="llama3">Llama 3 70B</option>
+                    <option value="mistral">Mistral Large</option>
+                </select>
+            </div>
+            
+            <!-- API Key (conditional) -->
+            <div id="api-key-section" class="hidden">
+                <label class="block text-sm font-medium text-gray-700 mb-2">API Key</label>
+                <input type="password" id="llm-api-key" placeholder="sk-..." 
+                    class="w-full px-4 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-cisco-blue focus:border-transparent">
+                <p class="text-xs text-gray-500 mt-1">Your API key is stored locally and never sent to ODIS servers</p>
+            </div>
+            
+            <!-- Endpoint (for Ollama) -->
+            <div id="endpoint-section" class="hidden">
+                <label class="block text-sm font-medium text-gray-700 mb-2">Ollama Endpoint</label>
+                <input type="text" id="llm-endpoint" value="http://localhost:11434" 
+                    class="w-full px-4 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-cisco-blue focus:border-transparent">
+            </div>
+            
+            <!-- Context Enhancement -->
+            <div class="bg-blue-50 rounded-xl p-4">
+                <div class="flex items-start space-x-3">
+                    <div class="w-8 h-8 bg-blue-100 rounded-lg flex items-center justify-center flex-shrink-0">
+                        <svg class="w-4 h-4 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                        </svg>
+                    </div>
+                    <div>
+                        <h4 class="font-medium text-blue-800">ODIS Context Enhancement</h4>
+                        <p class="text-sm text-blue-700 mt-1">Regardless of provider, ODIS enriches all LLM responses with your network's fault intelligence, health rules, and remediation guides before generating responses.</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="px-6 py-4 bg-gray-50 rounded-b-xl flex justify-end space-x-3">
+            <button onclick="closeLLMConfigModal()" class="px-4 py-2 text-gray-600 hover:text-gray-800 font-medium transition-colors">
+                Cancel
+            </button>
+            <button onclick="saveLLMConfig()" class="px-4 py-2 bg-cisco-blue text-white font-medium rounded-lg hover:bg-opacity-90 transition-colors">
+                Save Configuration
+            </button>
+        </div>
+    </div>
+</div>
+{% endblock %}

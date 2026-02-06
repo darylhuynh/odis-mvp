@@ -1,0 +1,416 @@
+{% extends "base.html" %}
+
+{% block title %}{% if mode == 'edit' %}Edit{% else %}New{% endif %} Fault Signature - ODIS{% endblock %}
+
+{% block content %}
+<div class="max-w-4xl mx-auto space-y-6">
+    <!-- Header -->
+    <div class="flex items-center justify-between">
+        <div class="flex items-center space-x-4">
+            <a href="/signatures" class="text-gray-500 hover:text-gray-700">
+                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18"/>
+                </svg>
+            </a>
+            <div>
+                <h1 class="text-2xl font-bold text-gray-800">{% if mode == 'edit' %}Edit{% else %}New{% endif %} Fault Signature</h1>
+                <p class="text-gray-500">Define fault detection logic and metadata</p>
+            </div>
+        </div>
+        {% if mode != 'edit' %}
+        <button type="button" onclick="toggleAICopilot()" 
+            class="flex items-center space-x-2 px-4 py-2 bg-gradient-to-r from-purple-600 to-cisco-blue text-white rounded-lg hover:opacity-90 transition-opacity shadow-md">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.548.547A3.374 3.374 0 0014 18.469V19a2 2 0 11-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z"/>
+            </svg>
+            <span>AI Generate</span>
+        </button>
+        {% endif %}
+    </div>
+    
+    <!-- Form -->
+    <form id="signature-form" class="space-y-6">
+        <!-- Basic Info -->
+        <div class="bg-white rounded-xl shadow-sm p-6 border border-gray-100 space-y-4">
+            <h2 class="text-lg font-semibold text-gray-800">Basic Information</h2>
+            
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Signature Name *</label>
+                    <input type="text" id="name" name="name" required placeholder="e.g., FAN_TRAY_THERMAL_FAULT" 
+                        class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-cisco-blue focus:border-transparent">
+                </div>
+                
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Severity *</label>
+                    <select id="severity" name="severity" required class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-cisco-blue focus:border-transparent">
+                        <option value="CRITICAL">Critical</option>
+                        <option value="MAJOR">Major</option>
+                        <option value="WARNING" selected>Warning</option>
+                        <option value="MINOR">Minor</option>
+                        <option value="UNKNOWN">Unknown</option>
+                    </select>
+                </div>
+            </div>
+            
+            <div>
+                <label class="block text-sm font-medium text-gray-700 mb-1">Description *</label>
+                <textarea id="description" name="description" required rows="3" placeholder="Describe the fault condition and context..."
+                    class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-cisco-blue focus:border-transparent"></textarea>
+            </div>
+            
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Component *</label>
+                    <select id="component" name="component" required class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-cisco-blue focus:border-transparent">
+                        <option value="FAN">Fan</option>
+                        <option value="PSU">PSU</option>
+                        <option value="CHASSIS">Chassis</option>
+                        <option value="LINECARD">Linecard</option>
+                        <option value="FABRIC">Fabric</option>
+                        <option value="OPTICS">Optics</option>
+                        <option value="CPU">CPU</option>
+                        <option value="MEMORY">Memory</option>
+                        <option value="STORAGE">Storage</option>
+                        <option value="INTERFACE">Interface</option>
+                        <option value="SOFTWARE">Software</option>
+                        <option value="OTHER">Other</option>
+                    </select>
+                </div>
+                
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Product IDs</label>
+                    <input type="text" id="product_ids" name="product_ids" placeholder="e.g., 8808-SYS, 8818-SYS (comma separated)"
+                        class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-cisco-blue focus:border-transparent">
+                </div>
+            </div>
+            
+            <div>
+                <label class="block text-sm font-medium text-gray-700 mb-1">Tags</label>
+                <input type="text" id="tags" name="tags" placeholder="e.g., thermal, voltage, hardware (comma separated)"
+                    class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-cisco-blue focus:border-transparent">
+            </div>
+        </div>
+        
+        <!-- Event Conditions -->
+        <div class="bg-white rounded-xl shadow-sm p-6 border border-gray-100 space-y-4">
+            <div class="flex items-center justify-between">
+                <h2 class="text-lg font-semibold text-gray-800">Event Conditions</h2>
+                <button type="button" onclick="addCondition()" class="text-sm text-cisco-blue hover:text-cisco-dark">+ Add Condition</button>
+            </div>
+            
+            <div id="conditions-container" class="space-y-4">
+                <!-- Condition template will be added here -->
+            </div>
+        </div>
+        
+        <!-- Related Intelligence -->
+        <div class="bg-white rounded-xl shadow-sm p-6 border border-gray-100 space-y-4">
+            <h2 class="text-lg font-semibold text-gray-800">Related Intelligence</h2>
+            <p class="text-sm text-gray-500">Link this fault signature to remediation guides and repair workflows.</p>
+            
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Remediation Guide</label>
+                    <select id="remediation_ref" name="remediation_ref" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-cisco-blue focus:border-transparent">
+                        <option value="">-- No remediation guide linked --</option>
+                    </select>
+                    <p class="text-xs text-gray-400 mt-1">Select an existing remediation guide to associate with this signature.</p>
+                </div>
+                
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Repair Workflow</label>
+                    <select id="workflow_ref" name="workflow_ref" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-cisco-blue focus:border-transparent">
+                        <option value="">-- No workflow linked --</option>
+                    </select>
+                    <p class="text-xs text-gray-400 mt-1">Select an existing repair workflow to associate with this signature.</p>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Actions -->
+        <div class="flex items-center justify-end space-x-4">
+            <a href="/signatures" class="px-4 py-2 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50 transition-colors">Cancel</a>
+            <button type="button" onclick="saveAsDraft()" class="px-4 py-2 bg-gray-100 text-gray-700 rounded-lg hover:bg-gray-200 transition-colors">Save as Draft</button>
+            <button type="submit" class="px-4 py-2 bg-cisco-blue text-white rounded-lg hover:bg-cisco-dark transition-colors">Save & Publish</button>
+        </div>
+    </form>
+</div>
+
+{% endblock %}
+
+{% block scripts %}
+<script>
+    let conditionCount = 0;
+    const mode = "{{ mode }}";
+    const signatureId = {{ signature_id if signature_id else 'null' }};
+    let remediationGuides = [];
+    let workflows = [];
+    
+    // Load remediation guides and workflows for dropdowns
+    async function loadRelatedOptions() {
+        try {
+            // Load remediation guides
+            const remRes = await fetch('/api/v1/remediation/');
+            if (remRes.ok) {
+                remediationGuides = await remRes.json();
+                const remSelect = document.getElementById('remediation_ref');
+                remediationGuides.forEach(guide => {
+                    const option = document.createElement('option');
+                    option.value = guide.id;
+                    option.textContent = guide.title || `Remediation Guide #${guide.id} (Signature ${guide.signature_id})`;
+                    remSelect.appendChild(option);
+                });
+            }
+            
+            // Load workflows
+            const wfRes = await fetch('/api/v1/workflows/');
+            if (wfRes.ok) {
+                workflows = await wfRes.json();
+                const wfSelect = document.getElementById('workflow_ref');
+                workflows.forEach(wf => {
+                    const option = document.createElement('option');
+                    option.value = wf.id;
+                    const name = wf.workflow_metadata?.name || wf.metadata?.name || `Workflow #${wf.id}`;
+                    option.textContent = name;
+                    wfSelect.appendChild(option);
+                });
+            }
+        } catch (e) {
+            console.error('Error loading related options:', e);
+        }
+    }
+    
+    function addCondition() {
+        conditionCount++;
+        const container = document.getElementById('conditions-container');
+        const html = `
+            <div id="condition-${conditionCount}" class="bg-gray-50 rounded-lg p-4 space-y-3">
+                <div class="flex items-center justify-between">
+                    <span class="font-medium text-gray-700">Condition ${conditionCount}</span>
+                    <button type="button" onclick="removeCondition(${conditionCount})" class="text-red-500 hover:text-red-700 text-sm">Remove</button>
+                </div>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-sm text-gray-600 mb-1">Event Type</label>
+                        <select name="condition_type_${conditionCount}" class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm">
+                            <option value="syslog">Syslog</option>
+                            <option value="snmp_trap">SNMP Trap</option>
+                            <option value="telemetry">Telemetry</option>
+                            <option value="cli_output">CLI Output</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-sm text-gray-600 mb-1">Match Count</label>
+                        <input type="number" name="condition_count_${conditionCount}" value="1" min="1" class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm">
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-sm text-gray-600 mb-1">Pattern (Regex)</label>
+                    <input type="text" name="condition_pattern_${conditionCount}" placeholder="e.g., PKT_INFRA-FM-2-FAULT_CRITICAL.*voltage alarm.*" 
+                        class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm font-mono">
+                </div>
+            </div>
+        `;
+        container.insertAdjacentHTML('beforeend', html);
+    }
+    
+    function removeCondition(id) {
+        document.getElementById(`condition-${id}`).remove();
+    }
+    
+    function getFormData() {
+        const form = document.getElementById('signature-form');
+        const productIds = document.getElementById('product_ids').value
+            .split(',').map(s => s.trim()).filter(s => s);
+        const tags = document.getElementById('tags').value
+            .split(',').map(s => s.trim()).filter(s => s);
+        
+        // Collect conditions - format as Conditions object with logic and events
+        const events = [];
+        const eventIds = [];
+        document.querySelectorAll('[id^="condition-"]').forEach((el, idx) => {
+            const id = idx + 1;
+            const type = el.querySelector(`[name="condition_type_${id}"]`)?.value;
+            const pattern = el.querySelector(`[name="condition_pattern_${id}"]`)?.value;
+            const matchCount = el.querySelector(`[name="condition_count_${id}"]`)?.value;
+            
+            if (type && pattern) {
+                eventIds.push(id);
+                events.push({
+                    id: id,
+                    type: type,
+                    path: type === 'syslog' ? 'syslog' : type,
+                    evaluation: {
+                        type: 'regex',
+                        value: pattern
+                    },
+                    match_count: parseInt(matchCount) || 1,
+                    match_period: 0
+                });
+            }
+        });
+        
+        // Build logic expression (e.g., "1" or "1 AND 2" for multiple events)
+        const logic = eventIds.length > 0 ? eventIds.join(' AND ') : '1';
+        // Always provide a valid conditions object (with empty events if none defined)
+        const conditions = { logic: logic, events: events, logic_lookback_time: 120 };
+        
+        // Get remediation and workflow refs
+        const remediationRef = document.getElementById('remediation_ref').value;
+        const workflowRef = document.getElementById('workflow_ref').value;
+        
+        return {
+            name: document.getElementById('name').value,
+            severity: document.getElementById('severity').value,
+            description: document.getElementById('description').value,
+            component: document.getElementById('component').value,
+            product_ids: productIds,
+            tags: tags,
+            conditions: conditions,
+            remediation_ref: remediationRef ? parseInt(remediationRef) : null,
+            workflow_ref: workflowRef ? parseInt(workflowRef) : null
+        };
+    }
+    
+    async function saveSignature(publish = true) {
+        const data = getFormData();
+        
+        try {
+            let url = '/api/v1/signatures/';
+            let method = 'POST';
+            
+            if (mode === 'edit' && signatureId) {
+                url = `/api/v1/signatures/${signatureId}`;
+                method = 'PUT';
+            }
+            
+            const res = await fetch(url, {
+                method: method,
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(data)
+            });
+            
+            if (!res.ok) {
+                const error = await res.json();
+                let errorMsg = 'Failed to save signature';
+                if (error.detail) {
+                    if (typeof error.detail === 'string') {
+                        errorMsg = error.detail;
+                    } else if (Array.isArray(error.detail)) {
+                        // FastAPI validation errors
+                        errorMsg = error.detail.map(e => {
+                            const field = e.loc ? e.loc.slice(1).join('.') : 'unknown';
+                            return `${field}: ${e.msg}`;
+                        }).join('\n');
+                    } else {
+                        errorMsg = JSON.stringify(error.detail);
+                    }
+                }
+                throw new Error(errorMsg);
+            }
+            
+            const saved = await res.json();
+            
+            if (publish) {
+                await fetch(`/api/v1/signatures/${saved.id}/publish`, { method: 'POST' });
+            }
+            
+            window.location.href = '/signatures';
+        } catch (e) {
+            alert('Error: ' + e.message);
+        }
+    }
+    
+    function saveAsDraft() {
+        saveSignature(false);
+    }
+    
+    document.getElementById('signature-form').addEventListener('submit', function(e) {
+        e.preventDefault();
+        saveSignature(true);
+    });
+    
+    // Add initial condition
+    addCondition();
+    
+    // Check for imported IC from Global Library
+    const importedIC = sessionStorage.getItem('importedIC');
+    if (importedIC && mode !== 'edit') {
+        try {
+            const data = JSON.parse(importedIC);
+            if (data.name) document.getElementById('name').value = data.name;
+            if (data.severity) document.getElementById('severity').value = data.severity;
+            if (data.description) document.getElementById('description').value = data.description;
+            if (data.component) document.getElementById('component').value = data.component;
+            sessionStorage.removeItem('importedIC');
+            
+            // Show notification
+            const notification = document.createElement('div');
+            notification.className = 'fixed top-20 right-6 bg-green-500 text-white px-4 py-3 rounded-lg shadow-lg z-50 flex items-center space-x-2';
+            notification.innerHTML = '<svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg><span>IC imported from Global Library!</span>';
+            document.body.appendChild(notification);
+            setTimeout(() => notification.remove(), 3000);
+        } catch (e) {
+            console.error('Error loading imported IC:', e);
+        }
+    }
+    
+    // Load related options (remediation guides and workflows)
+    loadRelatedOptions().then(() => {
+        // Load existing data if editing
+        if (mode === 'edit' && signatureId) {
+            fetch(`/api/v1/signatures/${signatureId}`)
+                .then(res => res.json())
+                .then(data => {
+                    document.getElementById('name').value = data.name;
+                    document.getElementById('severity').value = data.severity;
+                    document.getElementById('description').value = data.description;
+                    document.getElementById('component').value = data.component;
+                    document.getElementById('product_ids').value = data.product_ids.join(', ');
+                    document.getElementById('tags').value = data.tags.join(', ');
+                    
+                    // Set remediation and workflow refs
+                    if (data.remediation_ref) {
+                        document.getElementById('remediation_ref').value = data.remediation_ref;
+                    }
+                    if (data.workflow_ref) {
+                        document.getElementById('workflow_ref').value = data.workflow_ref;
+                    }
+                    
+                    // Clear and re-add conditions
+                    document.getElementById('conditions-container').innerHTML = '';
+                    conditionCount = 0;
+                    
+                    // Handle both old format (array) and new format (object with events)
+                    let events = [];
+                    if (data.conditions) {
+                        if (Array.isArray(data.conditions)) {
+                            // Old format: array of {event: {...}}
+                            events = data.conditions.map(c => c.event).filter(e => e);
+                        } else if (data.conditions.events) {
+                            // New format: {logic: "...", events: [...]}
+                            events = data.conditions.events;
+                        }
+                    }
+                    
+                    if (events.length > 0) {
+                        events.forEach(event => {
+                            addCondition();
+                            if (event) {
+                                document.querySelector(`[name="condition_type_${conditionCount}"]`).value = event.type || 'syslog';
+                                // Get pattern from evaluation.value or fallback to pattern field
+                                const pattern = event.evaluation?.value || event.pattern || '';
+                                document.querySelector(`[name="condition_pattern_${conditionCount}"]`).value = pattern;
+                                document.querySelector(`[name="condition_count_${conditionCount}"]`).value = event.match_count || 1;
+                            }
+                        });
+                    } else {
+                        addCondition();
+                    }
+                })
+                .catch(e => console.error('Error loading signature:', e));
+        }
+    });
+</script>
+{% endblock %}

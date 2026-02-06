@@ -1,0 +1,644 @@
+{% extends "base.html" %}
+
+{% block title %}ODIS - Intelligence-as-Code{% endblock %}
+
+{% block head %}
+<style>
+    .main-tab.active {
+        background: linear-gradient(135deg, #049fd9 0%, #6366f1 100%);
+        color: white;
+    }
+    .main-tab:not(.active) {
+        background: white;
+        color: #374151;
+        border: 1px solid #e5e7eb;
+    }
+    .repo-card {
+        transition: all 0.2s ease;
+    }
+    .repo-card:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 8px 25px rgba(0,0,0,0.1);
+    }
+    .commit-line::before {
+        content: '';
+        position: absolute;
+        left: 15px;
+        top: 24px;
+        bottom: -12px;
+        width: 2px;
+        background: #e5e7eb;
+    }
+    .commit-line:last-child::before {
+        display: none;
+    }
+    .code-block {
+        font-family: 'Monaco', 'Menlo', 'Consolas', monospace;
+        font-size: 0.75rem;
+        line-height: 1.5;
+    }
+    .platform-tab.active {
+        background: #049fd9;
+        color: white;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="space-y-6">
+    <!-- Header -->
+    <div class="bg-gradient-to-r from-gray-800 via-gray-700 to-indigo-800 rounded-xl p-6 text-white">
+        <div class="flex items-center justify-between">
+            <div class="flex items-center space-x-4">
+                <div class="w-14 h-14 bg-white/20 rounded-xl flex items-center justify-center backdrop-blur">
+                    <svg class="w-8 h-8 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 20l4-16m4 4l4 4-4 4M6 16l-4-4 4-4"/>
+                    </svg>
+                </div>
+                <div>
+                    <h1 class="text-2xl font-bold">Intelligence-as-Code</h1>
+                    <p class="text-white/80">Version control and GitOps workflow for Fault Intelligence</p>
+                </div>
+            </div>
+            <button onclick="downloadAllTemplates()" class="px-4 py-2 bg-white text-gray-800 font-medium rounded-lg hover:bg-gray-100 transition-colors flex items-center space-x-2">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/>
+                </svg>
+                <span>Download Templates</span>
+            </button>
+        </div>
+    </div>
+
+    <!-- Main Tabs -->
+    <div class="flex space-x-2">
+        <button id="main-tab-git" onclick="showMainTab('git')" class="main-tab active px-6 py-3 rounded-lg font-medium flex items-center space-x-2 transition-all">
+            <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 24 24">
+                <path d="M12 0c-6.626 0-12 5.373-12 12 0 5.302 3.438 9.8 8.207 11.387.599.111.793-.261.793-.577v-2.234c-3.338.726-4.033-1.416-4.033-1.416-.546-1.387-1.333-1.756-1.333-1.756-1.089-.745.083-.729.083-.729 1.205.084 1.839 1.237 1.839 1.237 1.07 1.834 2.807 1.304 3.492.997.107-.775.418-1.305.762-1.604-2.665-.305-5.467-1.334-5.467-5.931 0-1.311.469-2.381 1.236-3.221-.124-.303-.535-1.524.117-3.176 0 0 1.008-.322 3.301 1.23.957-.266 1.983-.399 3.003-.404 1.02.005 2.047.138 3.006.404 2.291-1.552 3.297-1.23 3.297-1.23.653 1.653.242 2.874.118 3.176.77.84 1.235 1.911 1.235 3.221 0 4.609-2.807 5.624-5.479 5.921.43.372.823 1.102.823 2.222v3.293c0 .319.192.694.801.576 4.765-1.589 8.199-6.086 8.199-11.386 0-6.627-5.373-12-12-12z"/>
+            </svg>
+            <span>Git Repositories</span>
+        </button>
+        <button id="main-tab-cicd" onclick="showMainTab('cicd')" class="main-tab px-6 py-3 rounded-lg font-medium flex items-center space-x-2 transition-all">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/>
+            </svg>
+            <span>CI/CD Templates</span>
+        </button>
+    </div>
+
+    <!-- Git Repositories Tab Content -->
+    <div id="content-git" class="tab-content space-y-6">
+        <!-- Quick Stats -->
+        <div class="grid grid-cols-4 gap-4">
+            <div class="bg-white rounded-xl p-4 shadow-sm border border-gray-100">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <p class="text-gray-500 text-sm">Connected Repos</p>
+                        <p class="text-2xl font-bold text-gray-800">3</p>
+                    </div>
+                    <div class="w-10 h-10 bg-gray-100 rounded-lg flex items-center justify-center">
+                        <svg class="w-5 h-5 text-gray-600" fill="currentColor" viewBox="0 0 24 24">
+                            <path d="M12 0c-6.626 0-12 5.373-12 12 0 5.302 3.438 9.8 8.207 11.387.599.111.793-.261.793-.577v-2.234c-3.338.726-4.033-1.416-4.033-1.416-.546-1.387-1.333-1.756-1.333-1.756-1.089-.745.083-.729.083-.729 1.205.084 1.839 1.237 1.839 1.237 1.07 1.834 2.807 1.304 3.492.997.107-.775.418-1.305.762-1.604-2.665-.305-5.467-1.334-5.467-5.931 0-1.311.469-2.381 1.236-3.221-.124-.303-.535-1.524.117-3.176 0 0 1.008-.322 3.301 1.23.957-.266 1.983-.399 3.003-.404 1.02.005 2.047.138 3.006.404 2.291-1.552 3.297-1.23 3.297-1.23.653 1.653.242 2.874.118 3.176.77.84 1.235 1.911 1.235 3.221 0 4.609-2.807 5.624-5.479 5.921.43.372.823 1.102.823 2.222v3.293c0 .319.192.694.801.576 4.765-1.589 8.199-6.086 8.199-11.386 0-6.627-5.373-12-12-12z"/>
+                        </svg>
+                    </div>
+                </div>
+            </div>
+            <div class="bg-white rounded-xl p-4 shadow-sm border border-gray-100">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <p class="text-gray-500 text-sm">Total Commits</p>
+                        <p class="text-2xl font-bold text-gray-800">147</p>
+                    </div>
+                    <div class="w-10 h-10 bg-green-100 rounded-lg flex items-center justify-center">
+                        <svg class="w-5 h-5 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                        </svg>
+                    </div>
+                </div>
+            </div>
+            <div class="bg-white rounded-xl p-4 shadow-sm border border-gray-100">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <p class="text-gray-500 text-sm">Exported Assets</p>
+                        <p class="text-2xl font-bold text-gray-800">52</p>
+                    </div>
+                    <div class="w-10 h-10 bg-blue-100 rounded-lg flex items-center justify-center">
+                        <svg class="w-5 h-5 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"/>
+                        </svg>
+                    </div>
+                </div>
+            </div>
+            <div class="bg-white rounded-xl p-4 shadow-sm border border-gray-100">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <p class="text-gray-500 text-sm">Last Sync</p>
+                        <p class="text-2xl font-bold text-gray-800">2m ago</p>
+                    </div>
+                    <div class="w-10 h-10 bg-purple-100 rounded-lg flex items-center justify-center">
+                        <svg class="w-5 h-5 text-purple-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                        </svg>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Connected Repositories -->
+        <div class="bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden">
+            <div class="bg-gray-50 px-6 py-4 border-b border-gray-100 flex items-center justify-between">
+                <h2 class="text-lg font-semibold text-gray-800">Connected Repositories</h2>
+                <button onclick="openAddRepoModal()" class="px-3 py-1.5 bg-cisco-blue text-white text-sm rounded-lg hover:bg-opacity-90 transition-colors">
+                    + Add Repository
+                </button>
+            </div>
+            <div class="divide-y divide-gray-100">
+                <!-- Fault Intelligence Repo -->
+                <div class="repo-card p-5 hover:bg-gray-50 transition-colors">
+                    <div class="flex items-center justify-between">
+                        <div class="flex items-center space-x-4">
+                            <div class="w-12 h-12 bg-gradient-to-br from-red-500 to-orange-500 rounded-xl flex items-center justify-center">
+                                <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/>
+                                </svg>
+                            </div>
+                            <div>
+                                <h3 class="font-semibold text-gray-800">cisco-cx/fault-intelligence</h3>
+                                <p class="text-sm text-gray-500">Fault signatures, remediation guides, repair workflows</p>
+                            </div>
+                        </div>
+                        <div class="flex items-center space-x-4">
+                            <div class="text-right">
+                                <p class="text-sm font-medium text-gray-800">main</p>
+                                <p class="text-xs text-gray-500">Last sync: 2 min ago</p>
+                            </div>
+                            <span class="px-3 py-1 bg-green-100 text-green-700 text-xs font-medium rounded-full">Synced</span>
+                            <button onclick="syncRepo('fault')" class="p-2 text-gray-400 hover:text-cisco-blue transition-colors" title="Sync">
+                                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/>
+                                </svg>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Health Intelligence Repo -->
+                <div class="repo-card p-5 hover:bg-gray-50 transition-colors">
+                    <div class="flex items-center justify-between">
+                        <div class="flex items-center space-x-4">
+                            <div class="w-12 h-12 bg-gradient-to-br from-green-500 to-teal-500 rounded-xl flex items-center justify-center">
+                                <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"/>
+                                </svg>
+                            </div>
+                            <div>
+                                <h3 class="font-semibold text-gray-800">cisco-cx/health-intelligence</h3>
+                                <p class="text-sm text-gray-500">Health rules, playbooks, diagnostic collections</p>
+                            </div>
+                        </div>
+                        <div class="flex items-center space-x-4">
+                            <div class="text-right">
+                                <p class="text-sm font-medium text-gray-800">main</p>
+                                <p class="text-xs text-gray-500">Last sync: 5 min ago</p>
+                            </div>
+                            <span class="px-3 py-1 bg-green-100 text-green-700 text-xs font-medium rounded-full">Synced</span>
+                            <button onclick="syncRepo('health')" class="p-2 text-gray-400 hover:text-cisco-blue transition-colors" title="Sync">
+                                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/>
+                                </svg>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Customer Repo -->
+                <div class="repo-card p-5 hover:bg-gray-50 transition-colors">
+                    <div class="flex items-center justify-between">
+                        <div class="flex items-center space-x-4">
+                            <div class="w-12 h-12 bg-gradient-to-br from-purple-500 to-indigo-500 rounded-xl flex items-center justify-center">
+                                <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10"/>
+                                </svg>
+                            </div>
+                            <div>
+                                <h3 class="font-semibold text-gray-800">customer/sonic-intelligence</h3>
+                                <p class="text-sm text-gray-500">SONiC-specific fault and health intelligence</p>
+                            </div>
+                        </div>
+                        <div class="flex items-center space-x-4">
+                            <div class="text-right">
+                                <p class="text-sm font-medium text-gray-800">develop</p>
+                                <p class="text-xs text-gray-500">Last sync: 1 hour ago</p>
+                            </div>
+                            <span class="px-3 py-1 bg-yellow-100 text-yellow-700 text-xs font-medium rounded-full">Pending</span>
+                            <button onclick="syncRepo('sonic')" class="p-2 text-gray-400 hover:text-cisco-blue transition-colors" title="Sync">
+                                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/>
+                                </svg>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-6">
+            <!-- Recent Commits -->
+            <div class="bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden">
+                <div class="bg-gray-50 px-6 py-4 border-b border-gray-100">
+                    <h2 class="text-lg font-semibold text-gray-800">Version History</h2>
+                </div>
+                <div class="p-6 space-y-4 max-h-80 overflow-y-auto">
+                    <div class="relative commit-line pl-10">
+                        <div class="absolute left-0 top-1 w-8 h-8 bg-green-100 rounded-full flex items-center justify-center">
+                            <svg class="w-4 h-4 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/>
+                            </svg>
+                        </div>
+                        <div>
+                            <p class="font-medium text-gray-800">Added PSU over-voltage fault signature</p>
+                            <p class="text-sm text-gray-500">cisco-cx/fault-intelligence • 2 minutes ago</p>
+                        </div>
+                    </div>
+                    <div class="relative commit-line pl-10">
+                        <div class="absolute left-0 top-1 w-8 h-8 bg-blue-100 rounded-full flex items-center justify-center">
+                            <svg class="w-4 h-4 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/>
+                            </svg>
+                        </div>
+                        <div>
+                            <p class="font-medium text-gray-800">Updated fan tray remediation steps</p>
+                            <p class="text-sm text-gray-500">cisco-cx/fault-intelligence • 15 minutes ago</p>
+                        </div>
+                    </div>
+                    <div class="relative commit-line pl-10">
+                        <div class="absolute left-0 top-1 w-8 h-8 bg-purple-100 rounded-full flex items-center justify-center">
+                            <svg class="w-4 h-4 text-purple-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6v6m0 0v6m0-6h6m-6 0H6"/>
+                            </svg>
+                        </div>
+                        <div>
+                            <p class="font-medium text-gray-800">Added CPU utilization health playbook</p>
+                            <p class="text-sm text-gray-500">cisco-cx/health-intelligence • 1 hour ago</p>
+                        </div>
+                    </div>
+                    <div class="relative pl-10">
+                        <div class="absolute left-0 top-1 w-8 h-8 bg-yellow-100 rounded-full flex items-center justify-center">
+                            <svg class="w-4 h-4 text-yellow-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/>
+                            </svg>
+                        </div>
+                        <div>
+                            <p class="font-medium text-gray-800">Synced SONiC BGP fault signatures</p>
+                            <p class="text-sm text-gray-500">customer/sonic-intelligence • 2 hours ago</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Export Configuration -->
+            <div class="bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden">
+                <div class="bg-gray-50 px-6 py-4 border-b border-gray-100">
+                    <h2 class="text-lg font-semibold text-gray-800">Export to Git</h2>
+                </div>
+                <div class="p-6 space-y-4">
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">Export Format</label>
+                        <div class="space-y-2">
+                            <label class="flex items-center space-x-3 cursor-pointer">
+                                <input type="radio" name="export-format" value="json" checked class="text-cisco-blue focus:ring-cisco-blue">
+                                <span class="text-gray-700">JSON (Standard Schema)</span>
+                            </label>
+                            <label class="flex items-center space-x-3 cursor-pointer">
+                                <input type="radio" name="export-format" value="yaml" class="text-cisco-blue focus:ring-cisco-blue">
+                                <span class="text-gray-700">YAML (Kubernetes-friendly)</span>
+                            </label>
+                        </div>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">Target Repository</label>
+                        <select class="w-full px-3 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-cisco-blue text-sm">
+                            <option>cisco-cx/fault-intelligence</option>
+                            <option>cisco-cx/health-intelligence</option>
+                            <option>customer/sonic-intelligence</option>
+                        </select>
+                    </div>
+                    <div class="flex space-x-3 pt-2">
+                        <button onclick="exportToGit()" class="flex-1 px-4 py-2 bg-cisco-blue text-white font-medium rounded-lg hover:bg-opacity-90 transition-colors">
+                            Export to Git
+                        </button>
+                        <button onclick="downloadExport()" class="px-4 py-2 border border-gray-300 text-gray-700 font-medium rounded-lg hover:bg-gray-50 transition-colors">
+                            Download ZIP
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- CI/CD Templates Tab Content -->
+    <div id="content-cicd" class="tab-content space-y-6 hidden">
+        <!-- Overview -->
+        <div class="bg-white rounded-xl shadow-sm border border-gray-100 p-6">
+            <div class="flex items-start space-x-4">
+                <div class="w-12 h-12 bg-orange-100 rounded-xl flex items-center justify-center flex-shrink-0">
+                    <svg class="w-6 h-6 text-orange-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                    </svg>
+                </div>
+                <div>
+                    <h2 class="text-lg font-semibold text-gray-800 mb-2">CI/CD Pipeline Templates</h2>
+                    <p class="text-gray-600 mb-3">
+                        Deploy these templates in your Git repositories to enable automated validation, testing, and deployment of Fault Intelligence using your existing CI/CD platform.
+                    </p>
+                    <div class="flex flex-wrap gap-2">
+                        <span class="text-xs bg-gray-100 text-gray-600 px-2 py-1 rounded-full">Version-controlled</span>
+                        <span class="text-xs bg-gray-100 text-gray-600 px-2 py-1 rounded-full">Automated validation</span>
+                        <span class="text-xs bg-gray-100 text-gray-600 px-2 py-1 rounded-full">ODIS API integration</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Repository Template -->
+        <div class="bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden">
+            <div class="bg-gray-50 px-6 py-4 border-b border-gray-100 flex items-center justify-between">
+                <h2 class="text-lg font-semibold text-gray-800">Repository Structure Template</h2>
+                <button onclick="downloadRepoTemplate()" class="px-3 py-1.5 bg-gray-800 text-white text-sm rounded-lg hover:bg-gray-700">
+                    Download Template
+                </button>
+            </div>
+            <div class="p-6 grid grid-cols-2 gap-6">
+                <div>
+                    <pre class="bg-gray-900 text-gray-100 p-4 rounded-lg code-block overflow-x-auto text-xs"><code>fault-intelligence-repo/
+├── .github/workflows/fi-pipeline.yml
+├── .gitlab-ci.yml
+├── Jenkinsfile
+├── fault-intelligence/
+│   ├── signatures/
+│   └── remediation/
+├── health-intelligence/
+│   ├── rules/
+│   └── playbooks/
+├── schemas/
+├── scripts/
+│   ├── validate.py
+│   ├── test_signatures.py
+│   └── deploy_to_odis.py
+├── tests/sample_logs/
+└── README.md</code></pre>
+                </div>
+                <div>
+                    <h4 class="font-medium text-gray-800 mb-3">Environment Variables</h4>
+                    <pre class="bg-gray-900 text-gray-100 p-4 rounded-lg code-block overflow-x-auto text-xs mb-4"><code>ODIS_API_URL=https://your-odis.com/api/v1
+ODIS_API_KEY=your-api-key
+ODIS_TENANT_ID=your-tenant-id</code></pre>
+                    <p class="text-sm text-gray-600">Add these as secrets in your CI/CD platform to enable deployment to ODIS.</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Platform Tabs -->
+        <div class="bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden">
+            <div class="bg-gray-50 px-6 py-4 border-b border-gray-100">
+                <h2 class="text-lg font-semibold text-gray-800">Pipeline Configurations</h2>
+            </div>
+            <div class="border-b border-gray-100">
+                <div class="flex px-6">
+                    <button id="platform-github" onclick="showPlatform('github')" class="platform-tab active px-4 py-3 text-sm font-medium rounded-t-lg flex items-center space-x-2">
+                        <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24">
+                            <path d="M12 0c-6.626 0-12 5.373-12 12 0 5.302 3.438 9.8 8.207 11.387.599.111.793-.261.793-.577v-2.234c-3.338.726-4.033-1.416-4.033-1.416-.546-1.387-1.333-1.756-1.333-1.756-1.089-.745.083-.729.083-.729 1.205.084 1.839 1.237 1.839 1.237 1.07 1.834 2.807 1.304 3.492.997.107-.775.418-1.305.762-1.604-2.665-.305-5.467-1.334-5.467-5.931 0-1.311.469-2.381 1.236-3.221-.124-.303-.535-1.524.117-3.176 0 0 1.008-.322 3.301 1.23.957-.266 1.983-.399 3.003-.404 1.02.005 2.047.138 3.006.404 2.291-1.552 3.297-1.23 3.297-1.23.653 1.653.242 2.874.118 3.176.77.84 1.235 1.911 1.235 3.221 0 4.609-2.807 5.624-5.479 5.921.43.372.823 1.102.823 2.222v3.293c0 .319.192.694.801.576 4.765-1.589 8.199-6.086 8.199-11.386 0-6.627-5.373-12-12-12z"/>
+                        </svg>
+                        <span>GitHub Actions</span>
+                    </button>
+                    <button id="platform-gitlab" onclick="showPlatform('gitlab')" class="platform-tab px-4 py-3 text-sm font-medium text-gray-600 flex items-center space-x-2">
+                        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="currentColor">
+                            <path d="M23.546 10.93L13.067.452c-.604-.603-1.582-.603-2.186 0L8.708 2.627l2.76 2.76c.645-.215 1.381-.07 1.895.444.518.518.662 1.253.446 1.898l2.66 2.66c.645-.217 1.38-.073 1.898.446.714.714.714 1.87 0 2.584-.714.714-1.87.714-2.584 0-.531-.532-.675-1.32-.434-1.993l-2.478-2.478v6.526c.174.086.332.195.475.338.714.714.714 1.87 0 2.584-.714.714-1.87.714-2.584 0-.714-.714-.714-1.87 0-2.584.189-.189.414-.333.662-.428V9.141c-.248-.095-.472-.239-.662-.428-.541-.541-.677-1.336-.426-2.007L7.59 3.95.453 11.087c-.603.604-.603 1.582 0 2.186l10.48 10.48c.604.603 1.582.603 2.186 0l10.427-10.426c.603-.604.603-1.582 0-2.186z"/>
+                        </svg>
+                        <span>GitLab CI</span>
+                    </button>
+                    <button id="platform-jenkins" onclick="showPlatform('jenkins')" class="platform-tab px-4 py-3 text-sm font-medium text-gray-600 flex items-center space-x-2">
+                        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="currentColor">
+                            <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2z"/>
+                        </svg>
+                        <span>Jenkins</span>
+                    </button>
+                </div>
+            </div>
+            <div class="p-6">
+                <!-- GitHub Actions -->
+                <div id="platform-content-github" class="platform-content">
+                    <div class="flex items-center justify-between mb-3">
+                        <code class="text-sm text-gray-600">.github/workflows/fi-pipeline.yml</code>
+                        <button onclick="copyCode('github')" class="px-3 py-1 bg-cisco-blue text-white text-sm rounded hover:bg-opacity-90">Copy</button>
+                    </div>
+                    <pre class="bg-gray-900 text-gray-100 p-4 rounded-lg code-block overflow-x-auto max-h-80"><code id="code-github">{% raw %}name: Fault Intelligence Pipeline
+
+on:
+  push:
+    branches: [main]
+    paths: ['fault-intelligence/**', 'health-intelligence/**']
+  pull_request:
+    branches: [main]
+
+env:
+  ODIS_API_URL: ${{ secrets.ODIS_API_URL }}
+  ODIS_API_KEY: ${{ secrets.ODIS_API_KEY }}
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: pip install jsonschema pyyaml requests
+      - run: python scripts/validate.py --schema schemas/fault_signature.json --input fault-intelligence/signatures/
+
+  test:
+    needs: validate
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: python scripts/test_signatures.py --signatures fault-intelligence/signatures/ --samples tests/sample_logs/
+
+  deploy:
+    needs: test
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: python scripts/deploy_to_odis.py --api-url $ODIS_API_URL --api-key $ODIS_API_KEY{% endraw %}</code></pre>
+                </div>
+                <!-- GitLab CI -->
+                <div id="platform-content-gitlab" class="platform-content hidden">
+                    <div class="flex items-center justify-between mb-3">
+                        <code class="text-sm text-gray-600">.gitlab-ci.yml</code>
+                        <button onclick="copyCode('gitlab')" class="px-3 py-1 bg-cisco-blue text-white text-sm rounded hover:bg-opacity-90">Copy</button>
+                    </div>
+                    <pre class="bg-gray-900 text-gray-100 p-4 rounded-lg code-block overflow-x-auto max-h-80"><code id="code-gitlab">{% raw %}stages: [validate, test, deploy]
+
+validate:
+  stage: validate
+  image: python:3.11-slim
+  script:
+    - pip install jsonschema pyyaml
+    - python scripts/validate.py --schema schemas/fault_signature.json --input fault-intelligence/signatures/
+
+test:
+  stage: test
+  image: python:3.11-slim
+  script:
+    - python scripts/test_signatures.py --signatures fault-intelligence/signatures/ --samples tests/sample_logs/
+  needs: [validate]
+
+deploy:
+  stage: deploy
+  image: python:3.11-slim
+  script:
+    - pip install requests
+    - python scripts/deploy_to_odis.py --api-url $ODIS_API_URL --api-key $ODIS_API_KEY
+  needs: [test]
+  rules:
+    - if: $CI_COMMIT_BRANCH == "main"{% endraw %}</code></pre>
+                </div>
+                <!-- Jenkins -->
+                <div id="platform-content-jenkins" class="platform-content hidden">
+                    <div class="flex items-center justify-between mb-3">
+                        <code class="text-sm text-gray-600">Jenkinsfile</code>
+                        <button onclick="copyCode('jenkins')" class="px-3 py-1 bg-cisco-blue text-white text-sm rounded hover:bg-opacity-90">Copy</button>
+                    </div>
+                    <pre class="bg-gray-900 text-gray-100 p-4 rounded-lg code-block overflow-x-auto max-h-80"><code id="code-jenkins">pipeline {
+    agent any
+    environment {
+        ODIS_API_URL = credentials('odis-api-url')
+        ODIS_API_KEY = credentials('odis-api-key')
+    }
+    stages {
+        stage('Validate') {
+            steps {
+                sh 'pip install jsonschema pyyaml'
+                sh 'python scripts/validate.py --schema schemas/fault_signature.json --input fault-intelligence/signatures/'
+            }
+        }
+        stage('Test') {
+            steps {
+                sh 'python scripts/test_signatures.py --signatures fault-intelligence/signatures/ --samples tests/sample_logs/'
+            }
+        }
+        stage('Deploy') {
+            when { branch 'main' }
+            steps {
+                sh 'python scripts/deploy_to_odis.py --api-url $ODIS_API_URL --api-key $ODIS_API_KEY'
+            }
+        }
+    }
+}</code></pre>
+                </div>
+            </div>
+        </div>
+
+        <!-- Quick Start -->
+        <div class="bg-gradient-to-r from-gray-800 to-gray-900 rounded-xl p-6 text-white">
+            <h3 class="font-semibold mb-4">Quick Start</h3>
+            <div class="grid grid-cols-4 gap-4 text-sm">
+                <div class="bg-white/10 rounded-lg p-3">
+                    <span class="font-bold">1.</span> Download template repository
+                </div>
+                <div class="bg-white/10 rounded-lg p-3">
+                    <span class="font-bold">2.</span> Add ODIS API secrets
+                </div>
+                <div class="bg-white/10 rounded-lg p-3">
+                    <span class="font-bold">3.</span> Export intelligence from ODIS
+                </div>
+                <div class="bg-white/10 rounded-lg p-3">
+                    <span class="font-bold">4.</span> Push to trigger pipeline
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Add Repository Modal -->
+<div id="add-repo-modal" class="fixed inset-0 bg-black/50 flex items-center justify-center z-50 hidden">
+    <div class="bg-white rounded-xl shadow-2xl w-full max-w-lg mx-4">
+        <div class="px-6 py-4 border-b border-gray-100 flex items-center justify-between">
+            <h3 class="text-lg font-semibold text-gray-800">Add Git Repository</h3>
+            <button onclick="closeAddRepoModal()" class="text-gray-400 hover:text-gray-600">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
+                </svg>
+            </button>
+        </div>
+        <div class="p-6 space-y-4">
+            <div>
+                <label class="block text-sm font-medium text-gray-700 mb-2">Repository URL</label>
+                <input type="text" placeholder="https://github.com/org/repo.git" class="w-full px-4 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-cisco-blue">
+            </div>
+            <div>
+                <label class="block text-sm font-medium text-gray-700 mb-2">Branch</label>
+                <input type="text" value="main" class="w-full px-4 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-cisco-blue">
+            </div>
+            <div>
+                <label class="block text-sm font-medium text-gray-700 mb-2">Authentication</label>
+                <select class="w-full px-4 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-cisco-blue">
+                    <option>Personal Access Token</option>
+                    <option>SSH Key</option>
+                    <option>OAuth</option>
+                </select>
+            </div>
+        </div>
+        <div class="px-6 py-4 bg-gray-50 rounded-b-xl flex justify-end space-x-3">
+            <button onclick="closeAddRepoModal()" class="px-4 py-2 text-gray-600 hover:text-gray-800 font-medium">Cancel</button>
+            <button onclick="addRepository()" class="px-4 py-2 bg-cisco-blue text-white font-medium rounded-lg hover:bg-opacity-90">Connect</button>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    function showMainTab(tab) {
+        document.querySelectorAll('.tab-content').forEach(el => el.classList.add('hidden'));
+        document.getElementById('content-' + tab).classList.remove('hidden');
+        
+        document.querySelectorAll('.main-tab').forEach(btn => btn.classList.remove('active'));
+        document.getElementById('main-tab-' + tab).classList.add('active');
+    }
+    
+    function showPlatform(platform) {
+        document.querySelectorAll('.platform-content').forEach(el => el.classList.add('hidden'));
+        document.getElementById('platform-content-' + platform).classList.remove('hidden');
+        
+        document.querySelectorAll('.platform-tab').forEach(btn => {
+            btn.classList.remove('active');
+            btn.classList.add('text-gray-600');
+        });
+        document.getElementById('platform-' + platform).classList.add('active');
+        document.getElementById('platform-' + platform).classList.remove('text-gray-600');
+    }
+    
+    function copyCode(platform) {
+        const code = document.getElementById('code-' + platform).textContent;
+        navigator.clipboard.writeText(code);
+        showNotification('Copied to clipboard!');
+    }
+    
+    function openAddRepoModal() { document.getElementById('add-repo-modal').classList.remove('hidden'); }
+    function closeAddRepoModal() { document.getElementById('add-repo-modal').classList.add('hidden'); }
+    function addRepository() { closeAddRepoModal(); showNotification('Repository connected!'); }
+    function syncRepo(id) { showNotification('Syncing ' + id + '...'); }
+    function exportToGit() { showNotification('Exporting to Git...'); }
+    function downloadExport() { showNotification('Preparing download...'); }
+    function downloadAllTemplates() { showNotification('Downloading templates...'); }
+    function downloadRepoTemplate() { showNotification('Downloading repository template...'); }
+    
+    function showNotification(message) {
+        const n = document.createElement('div');
+        n.className = 'fixed bottom-4 right-4 bg-gray-800 text-white px-6 py-3 rounded-lg shadow-lg z-50';
+        n.textContent = message;
+        document.body.appendChild(n);
+        setTimeout(() => n.remove(), 3000);
+    }
+</script>
+{% endblock %}
